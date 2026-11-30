@@ -2,6 +2,14 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [13.1.0] - 2026-11-30
+
+### Added
+- Réglages d'administration `VIDEO_EXTRAIT_MINUTES` (10, de 1 à 120) et `VIDEO_VEILLE_MINUTES` (1, de 1 à 60) pour le cycle vidéo de la veille ; ils sont inclus dans la sauvegarde et s'appliquent immédiatement à l'écran ouvert (signature de l'état de veille, `data-extrait-minutes`/`data-veille-minutes`, `RotationVideo.configurer`) en conservant le temps déjà écoulé.
+
+### Changed
+- Le classement des taux de victoire des joueurs est scindé en deux classements, jeux non coopératifs et jeux coopératifs, avec le même minimum de parties appliqué à chacun (`InstantaneStatistiques.Joueurs.classementCooperatif`, requête `joueursParType`). Cache PWA `ludalex-statique-13.1.0`.
+
 ## [13.0.0] - 2026-11-30
 
 ### Changed

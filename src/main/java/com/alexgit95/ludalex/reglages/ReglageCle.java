@@ -7,7 +7,10 @@ public enum ReglageCle {
 
     JEU_DORMANT_MOIS("statistiques.jeu-dormant-mois", "Jeu dormant : mois sans partie", 6, 1, 120),
     CLASSEMENT_PARTIES_MIN("statistiques.classement-parties-min", "Classement : nombre minimal de parties", 5, 1, 1000),
-    PRET_LONG_JOURS("statistiques.pret-long-jours", "Prêt long : nombre de jours", 30, 1, 3650);
+    PRET_LONG_JOURS("statistiques.pret-long-jours", "Prêt long : nombre de jours", 30, 1, 3650),
+    VIDEO_EXTRAIT_MINUTES("affichage.video-extrait-minutes", "Veille vidéo : durée d'un extrait (minutes)", 10, 1, 120),
+    VIDEO_VEILLE_MINUTES("affichage.video-veille-minutes", "Veille vidéo : durée de la veille entre deux extraits (minutes)",
+            1, 1, 60);
 
     private final String cle;
     private final String libelle;

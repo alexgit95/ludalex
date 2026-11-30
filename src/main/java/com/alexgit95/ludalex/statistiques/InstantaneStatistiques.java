@@ -64,8 +64,8 @@ public record InstantaneStatistiques(PeriodeStatistiques periode, LocalDateTime 
             Ligne jeuDifficile, List<Barre> variantes, List<Ligne> coutParPartie) {
     }
 
-    public record Joueurs(List<Ligne> classement, List<Barre> partiesParJoueur, List<Ligne> records,
-            List<Ligne> duos, List<Barre> polyvalence, int minimumParties) {
+    public record Joueurs(List<Ligne> classement, List<Ligne> classementCooperatif, List<Barre> partiesParJoueur,
+            List<Ligne> records, List<Ligne> duos, List<Barre> polyvalence, int minimumParties) {
     }
 
     public record Ludotheque(List<Barre> achatsParMois, List<Barre> achatsParAnnee, Courbe investissement,

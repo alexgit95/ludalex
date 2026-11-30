@@ -234,8 +234,9 @@ class TableauDeBordIntegrationTest {
         InstantaneStatistiques.Joueurs stats = service.instantane(PeriodeStatistiques.MOIS_12).joueurs();
 
         assertThat(stats.classement()).extracting(InstantaneStatistiques.Ligne::libelle).containsExactly("Alice", "Bruno");
-        assertThat(stats.classement().get(0).valeur()).isEqualTo("70 %");
-        assertThat(stats.classement().get(1).valeur()).isEqualTo("50 %");
+        assertThat(stats.classement().get(0).valeur()).isEqualTo("67 %");
+        assertThat(stats.classement().get(1).valeur()).isEqualTo("33 %");
+        assertThat(stats.classementCooperatif()).isEmpty();
         assertThat(stats.minimumParties()).isEqualTo(5);
         assertThat(stats.partiesParJoueur()).extracting(InstantaneStatistiques.Barre::libelle)
                 .containsExactly("Alice", "Bruno", "Claire");
@@ -244,6 +245,26 @@ class TableauDeBordIntegrationTest {
         assertThat(stats.duos().get(0).valeur()).isEqualTo("10 parties");
         assertThat(stats.records().get(0).libelle()).isEqualTo("Catan");
         assertThat(stats.records().get(0).valeur()).isEqualTo("max 15");
+    }
+
+    @Test
+    void lesClassementsSontSepareesParTypeDeJeuAvecLeMemeMinimum() {
+        reglages.enregistrer(Map.of(ReglageCle.CLASSEMENT_PARTIES_MIN, "4", ReglageCle.JEU_DORMANT_MOIS, "6",
+                ReglageCle.PRET_LONG_JOURS, "30"));
+
+        InstantaneStatistiques.Joueurs stats = nouveauService().instantane(PeriodeStatistiques.MOIS_12).joueurs();
+
+        assertThat(stats.classement()).extracting(InstantaneStatistiques.Ligne::libelle).containsExactly("Alice", "Bruno");
+        assertThat(stats.classement().get(0).valeur()).isEqualTo("67 %");
+        assertThat(stats.classementCooperatif()).extracting(InstantaneStatistiques.Ligne::libelle)
+                .containsExactly("Alice", "Bruno", "Claire");
+        assertThat(stats.classementCooperatif()).extracting(InstantaneStatistiques.Ligne::valeur)
+                .containsExactly("75 %", "75 %", "75 %");
+
+        reglages.enregistrer(Map.of(ReglageCle.CLASSEMENT_PARTIES_MIN, "5", ReglageCle.JEU_DORMANT_MOIS, "6",
+                ReglageCle.PRET_LONG_JOURS, "30"));
+        InstantaneStatistiques.Joueurs strict = nouveauService().instantane(PeriodeStatistiques.MOIS_12).joueurs();
+        assertThat(strict.classementCooperatif()).isEmpty();
     }
 
     @Test
@@ -367,6 +388,7 @@ class TableauDeBordIntegrationTest {
         assertThat(stats.jeux().tauxCooperatif()).isNull();
         assertThat(stats.jeux().modes().vide()).isTrue();
         assertThat(stats.joueurs().classement()).isEmpty();
+        assertThat(stats.joueurs().classementCooperatif()).isEmpty();
         assertThat(stats.prets().dureeMoyenne()).isNull();
         assertThat(stats.ludotheque().investissement().vide()).isTrue();
     }

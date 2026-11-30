@@ -322,8 +322,19 @@
         });
     }
 
+    function appliquerDurees() {
+        var veille = document.getElementById('veille-rotation');
+        var donnees = veille && veille.dataset ? veille.dataset : {};
+        var extrait = parseInt(donnees.extraitMinutes, 10);
+        var pause = parseInt(donnees.veilleMinutes, 10);
+        if (extrait > 0 && pause > 0) {
+            cycle.configurer(extrait * 60000, pause * 60000);
+        }
+    }
+
     function reprendre() {
         suspendu = false;
+        appliquerDurees();
         if (!enVeille()) {
             suspendre();
         } else if (cycle.phase === 'veille') {

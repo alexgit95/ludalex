@@ -27,6 +27,8 @@ class ReglagesServiceTest {
         assertThat(service.valeur(ReglageCle.JEU_DORMANT_MOIS)).isEqualTo(6);
         assertThat(service.valeur(ReglageCle.CLASSEMENT_PARTIES_MIN)).isEqualTo(5);
         assertThat(service.valeur(ReglageCle.PRET_LONG_JOURS)).isEqualTo(30);
+        assertThat(service.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).isEqualTo(10);
+        assertThat(service.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).isEqualTo(1);
         assertThat(service.tous()).containsEntry(ReglageCle.JEU_DORMANT_MOIS, 6)
                 .containsEntry(ReglageCle.CLASSEMENT_PARTIES_MIN, 5).containsEntry(ReglageCle.PRET_LONG_JOURS, 30);
     }
@@ -83,6 +85,17 @@ class ReglagesServiceTest {
         service.retablir(ReglageCle.JEU_DORMANT_MOIS);
 
         verify(depot).delete(existant);
+    }
+
+    @Test
+    void borneLesDureesDuCycleVideo() {
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("0")).isEmpty();
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("1")).contains(1);
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("120")).contains(120);
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("121")).isEmpty();
+        assertThat(ReglageCle.VIDEO_VEILLE_MINUTES.analyser("0")).isEmpty();
+        assertThat(ReglageCle.VIDEO_VEILLE_MINUTES.analyser("60")).contains(60);
+        assertThat(ReglageCle.VIDEO_VEILLE_MINUTES.analyser("61")).isEmpty();
     }
 
     @Test

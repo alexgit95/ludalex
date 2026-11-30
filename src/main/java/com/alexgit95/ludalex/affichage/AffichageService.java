@@ -20,6 +20,8 @@ import com.alexgit95.ludalex.parties.PartieEnCoursService;
 import com.alexgit95.ludalex.parties.PartieRepository;
 import com.alexgit95.ludalex.parties.PartieService;
 import com.alexgit95.ludalex.parties.ResultatCooperatif;
+import com.alexgit95.ludalex.reglages.ReglageCle;
+import com.alexgit95.ludalex.reglages.ReglagesService;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.VuePartie;
 
@@ -35,11 +37,13 @@ public class AffichageService {
     private final CodeQr codeQr;
     private final DiaporamaImages diaporama;
     private final AffichageProperties proprietes;
+    private final ReglagesService reglages;
     private final Clock horloge;
     private final AtomicLong generation = new AtomicLong();
 
     public AffichageService(PartieEnCoursService enCours, PartieService parties, PartieRepository repertoire,
-            QrFinPartie qr, CodeQr codeQr, DiaporamaImages diaporama, AffichageProperties proprietes, Clock horloge) {
+            QrFinPartie qr, CodeQr codeQr, DiaporamaImages diaporama, AffichageProperties proprietes,
+            ReglagesService reglages, Clock horloge) {
         this.enCours = enCours;
         this.parties = parties;
         this.repertoire = repertoire;
@@ -47,6 +51,7 @@ public class AffichageService {
         this.codeQr = codeQr;
         this.diaporama = diaporama;
         this.proprietes = proprietes;
+        this.reglages = reglages;
         this.horloge = horloge;
     }
 
@@ -64,8 +69,10 @@ public class AffichageService {
         if (!recentes.isEmpty()) {
             return etatVictoire(recentes.get(0));
         }
+        int extrait = reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES);
+        int veille = reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES);
         return new EtatAffichage(EtatAffichage.Type.VEILLE, null, null, List.of(), false, diaporama.urls(),
-            "VEILLE:" + generation.get());
+            "VEILLE:" + generation.get() + ":" + extrait + ":" + veille, extrait, veille);
     }
 
     private EtatAffichage etatPartieActive(VuePartie vue, String origine, boolean nouveauToken) {

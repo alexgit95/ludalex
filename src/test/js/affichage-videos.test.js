@@ -86,3 +86,35 @@ test('nettoie le script et le rappel YouTube après expiration', async () => {
     assert.equal(fenetre.onYouTubeIframeAPIReady, rappelPrecedent);
     assert.equal(script.retire, true);
 });
+test('applique les durées de la veille lues sur le fragment', async () => {
+    class Cible {
+        constructor() { this.listeners = {}; this.hidden = false; }
+        addEventListener(nom, fonction) { (this.listeners[nom] ||= []).push(fonction); }
+        emettre(nom, evenement = {}) { (this.listeners[nom] || []).forEach(fonction => fonction(evenement)); }
+    }
+    const local = new Cible();
+    local.pause = () => local.emettre('pause');
+    local.play = () => { local.emettre('playing'); return Promise.resolve(); };
+    local.removeAttribute = () => {};
+    local.load = () => {};
+    const youtube = new Cible();
+    youtube.replaceChildren = () => {};
+    const document = new Cible();
+    const elements = { 'zone-videos': new Cible(), 'lecteur-local': local, 'lecteur-youtube': youtube,
+        'demarrer-video': new Cible(), 'veille-rotation': { dataset: { extraitMinutes: '15', veilleMinutes: '3' } } };
+    document.getElementById = identifiant => elements[identifiant] || null;
+    const delais = [];
+    const contexte = {
+        document, window: { location: { origin: 'http://localhost' } }, RotationVideo,
+        performance: { now: () => 0 }, Set, Promise,
+        setTimeout: (fonction, delai) => { delais.push(delai); return delais.length; }, clearTimeout: () => {},
+        fetch: () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({
+            entreeId: 1, type: 'LOCALE', source: '/videos/1/lecture'
+        }) })
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../main/resources/static/js/affichage-videos.js'),
+        'utf8'), contexte);
+    document.emettre('DOMContentLoaded');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(delais.includes(900000));
+});

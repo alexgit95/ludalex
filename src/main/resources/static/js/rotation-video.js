@@ -1,10 +1,20 @@
 (function (global) {
     function RotationVideo() {
         this.phase = 'video';
-        this.resteVideo = 600000;
-        this.resteVeille = 60000;
+        this.dureeVideo = 600000;
+        this.dureeVeille = 60000;
+        this.resteVideo = this.dureeVideo;
+        this.resteVeille = this.dureeVeille;
         this.depuis = null;
     }
+
+    // Reporte l'écart de durée sur le reste stocké : le temps déjà consommé dans la phase reste acquis.
+    RotationVideo.prototype.configurer = function (extraitMs, veilleMs) {
+        this.resteVideo = Math.max(0, this.resteVideo + extraitMs - this.dureeVideo);
+        this.resteVeille = Math.max(0, this.resteVeille + veilleMs - this.dureeVeille);
+        this.dureeVideo = extraitMs;
+        this.dureeVeille = veilleMs;
+    };
 
     RotationVideo.prototype.demarrer = function (maintenant) {
         if (this.depuis === null) {
@@ -31,10 +41,10 @@
         this.depuis = null;
         if (this.phase === 'video') {
             this.phase = 'veille';
-            this.resteVeille = 60000;
+            this.resteVeille = this.dureeVeille;
         } else {
             this.phase = 'video';
-            this.resteVideo = 600000;
+            this.resteVideo = this.dureeVideo;
         }
     };
 

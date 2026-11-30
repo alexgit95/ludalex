@@ -118,7 +118,8 @@
             </th:block>
         </section>
 
-        <div th:case="*" id="veille-rotation" class="veille-rotation">
+        <div th:case="*" id="veille-rotation" class="veille-rotation"
+             th:attr="data-extrait-minutes=${etat.extraitMinutes},data-veille-minutes=${etat.veilleMinutes}">
         <section class="veille vue-diaporama" data-vue="image">
             <div id="diaporama" class="diaporama" th:attr="data-images=${#strings.listJoin(etat.images, '|')}">
                 <div class="couche"></div>

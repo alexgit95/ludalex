@@ -33,6 +33,8 @@ import com.alexgit95.ludalex.parties.PartieService;
 import com.alexgit95.ludalex.parties.ResultatCooperatif;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.VuePartie;
+import com.alexgit95.ludalex.reglages.ReglageCle;
+import com.alexgit95.ludalex.reglages.ReglagesService;
 
 class AffichageServiceTest {
 
@@ -45,6 +47,7 @@ class AffichageServiceTest {
     private QrFinPartie qr;
     private CodeQr codeQr;
     private DiaporamaImages diaporama;
+    private ReglagesService reglages;
     private AffichageService service;
 
     @BeforeEach
@@ -55,9 +58,12 @@ class AffichageServiceTest {
         qr = mock(QrFinPartie.class);
         codeQr = mock(CodeQr.class);
         diaporama = mock(DiaporamaImages.class);
+        reglages = mock(ReglagesService.class);
         service = new AffichageService(enCours, parties, repertoire, qr, codeQr, diaporama,
-                new AffichageProperties(Duration.ofSeconds(15), Duration.ofHours(24), ""),
+                new AffichageProperties(Duration.ofSeconds(15), Duration.ofHours(24), ""), reglages,
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        when(reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).thenReturn(10);
+        when(reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).thenReturn(1);
         when(enCours.active()).thenReturn(Optional.empty());
         when(repertoire.terminesDepuis(any(), any())).thenReturn(List.of());
         when(diaporama.urls()).thenReturn(List.of("/diaporama/a.svg", "/diaporama/b.svg"));
@@ -95,12 +101,28 @@ class AffichageServiceTest {
 
         assertThat(etat.type()).isEqualTo(EtatAffichage.Type.VEILLE);
         assertThat(etat.images()).containsExactly("/diaporama/a.svg", "/diaporama/b.svg");
-        assertThat(etat.signature()).isEqualTo("VEILLE:0");
+        assertThat(etat.signature()).isEqualTo("VEILLE:0:10:1");
+        assertThat(etat.extraitMinutes()).isEqualTo(10);
+        assertThat(etat.veilleMinutes()).isEqualTo(1);
         assertThat(etat.qrSvg()).isNull();
         verify(codeQr, never()).svgLancement(anyString());
         verify(qr, never()).regenerer(any());
         assertThat(etat.vue()).isNull();
         assertThat(etat.fond()).isNull();
+    }
+
+    @Test
+    void laSignatureDeVeilleChangeQuandUnReglageDeDureeChange() {
+        String avant = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).thenReturn(15);
+        EtatAffichage apresExtrait = service.etat(ORIGINE, false);
+        when(reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).thenReturn(3);
+        EtatAffichage apresVeille = service.etat(ORIGINE, false);
+
+        assertThat(apresExtrait.signature()).isNotEqualTo(avant);
+        assertThat(apresExtrait.extraitMinutes()).isEqualTo(15);
+        assertThat(apresVeille.signature()).isNotEqualTo(apresExtrait.signature());
+        assertThat(apresVeille.veilleMinutes()).isEqualTo(3);
     }
 
     @Test

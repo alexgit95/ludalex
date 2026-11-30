@@ -6,7 +6,7 @@
     <p class="message" th:if="${message}" th:text="${message}">Réglages enregistrés</p>
 
     <form method="post" th:action="@{/admin/reglages}" class="formulaire">
-        <h2>Statistiques</h2>
+        <h2>Statistiques et veille vidéo</h2>
         <div th:each="ligne : ${lignes}">
             <label>
                 <span th:text="${ligne.libelle}">Libellé</span>
