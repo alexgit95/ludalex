@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/base :: layout('Playlist', ~{::main})}">
+<body>
+<main class="contenu">
+    <h1 th:text="${playlist.nom}">Playlist</h1>
+    <p class="message" th:if="${message}" th:text="${message}"></p>
+    <p class="erreur" th:if="${erreur}" th:text="${erreur}"></p>
+    <form method="post" th:action="@{/admin/videos/playlists/{id}/modifier(id=${playlist.id})}" class="formulaire">
+        <label>Nom <input name="nom" maxlength="200" required th:value="${playlist.nom}"></label>
+        <label><input type="checkbox" name="active" value="true" th:checked="${playlist.active}"> Active</label>
+        <button type="submit">Enregistrer</button>
+    </form>
+    <h2>Vidéos de la playlist</h2>
+    <p th:if="${entrees.empty}">Aucune vidéo dans cette playlist.</p>
+    <ul>
+        <li th:each="entree : ${entrees.content}">
+            <span th:text="${entree.video.nom}">Vidéo</span>
+            <form method="post" th:action="@{/admin/videos/playlists/{id}/entrees/{entreeId}/deplacer(id=${playlist.id},entreeId=${entree.id})}">
+                <button name="direction" value="-1" type="submit" title="Monter" aria-label="Monter">↑</button>
+                <button name="direction" value="1" type="submit" title="Descendre" aria-label="Descendre">↓</button>
+            </form>
+            <form method="post" th:action="@{/admin/videos/playlists/{id}/entrees/{entreeId}/retirer(id=${playlist.id},entreeId=${entree.id})}">
+                <button type="submit">Retirer</button>
+            </form>
+        </li>
+    </ul>
+    <nav class="pagination" th:if="${entrees.totalPages > 1}" aria-label="Pages des vidéos de la playlist">
+        <a th:if="${entrees.hasPrevious()}" th:href="@{/admin/videos/playlists/{id}(id=${playlist.id},pageEntrees=${entrees.number - 1},pageVideos=${videos.number})}">Précédent</a>
+        <span th:text="${entrees.number + 1} + ' / ' + ${entrees.totalPages}"></span>
+        <a th:if="${entrees.hasNext()}" th:href="@{/admin/videos/playlists/{id}(id=${playlist.id},pageEntrees=${entrees.number + 1},pageVideos=${videos.number})}">Suivant</a>
+    </nav>
+    <h2>Ajouter depuis la bibliothèque</h2>
+    <ul>
+        <li th:each="video : ${videos.content}">
+            <span th:text="${video.nom}">Vidéo</span>
+            <form method="post" th:action="@{/admin/videos/playlists/{id}/videos(id=${playlist.id})}">
+                <input type="hidden" name="videoId" th:value="${video.id}">
+                <button type="submit">Ajouter</button>
+            </form>
+        </li>
+    </ul>
+    <nav class="pagination" th:if="${videos.totalPages > 1}" aria-label="Pages de la bibliothèque">
+        <a th:if="${videos.hasPrevious()}" th:href="@{/admin/videos/playlists/{id}(id=${playlist.id},pageEntrees=${entrees.number},pageVideos=${videos.number - 1})}">Précédent</a>
+        <span th:text="${videos.number + 1} + ' / ' + ${videos.totalPages}"></span>
+        <a th:if="${videos.hasNext()}" th:href="@{/admin/videos/playlists/{id}(id=${playlist.id},pageEntrees=${entrees.number},pageVideos=${videos.number + 1})}">Suivant</a>
+    </nav>
+    <form method="post" th:action="@{/admin/videos/playlists/{id}/supprimer(id=${playlist.id})}">
+        <label><input type="checkbox" name="confirmation" value="true" required> Confirmer</label>
+        <button type="submit">Supprimer la playlist</button>
+    </form>
+    <p><a th:href="@{/admin/videos}">Retour aux vidéos et playlists</a></p>
+</main>
+</body>
+</html>

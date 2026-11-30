@@ -54,6 +54,12 @@ class SecuriteProdTest {
     @Test
     void refuseSansJwt() throws Exception {
         mvc.perform(get("/")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/videos/1/lecture")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/videos/1/telecharger")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/affichage/video-suivante")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/admin/videos")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/admin/videos/youtube").with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(post("/admin/videos/upload/commande").with(csrf())).andExpect(status().isUnauthorized());
     }
 
     @Test

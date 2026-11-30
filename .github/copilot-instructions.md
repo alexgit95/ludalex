@@ -13,14 +13,16 @@
 - Configuration : `application.properties` (commun), `application-dev.properties`, `application-prod.properties`.
 
 ## Authentification
-- L'authentification est **entièrement déléguée à Cloudflare Access** : l'application ne gère ni mot de passe, ni formulaire de login, ni compte utilisateur, ni rôle (application mono-utilisateur).
+- L'authentification des accès applicatifs est **déléguée à Cloudflare Access** : l'application ne gère ni mot de passe, ni formulaire de login, ni compte utilisateur, ni rôle (application mono-utilisateur). Les seules exceptions sont précisées ci-dessous.
 - Le rôle de l'application se limite à vérifier que la requête provient d'un utilisateur authentifié par Cloudflare et habilité à accéder à cette application :
   - validation du JWT Cloudflare (header `Cf-Access-Jwt-Assertion`) : signature (clés publiques du `CF_ACCESS_TEAM_DOMAIN`), expiration, émetteur et audience (`CF_ACCESS_AUD`) ;
   - rejet (401/403) de toute requête sans JWT valide ou dont l'audience ne correspond pas à l'application ;
   - aucune décision ne repose sur un header ou paramètre non signé ; aucune identité (email) n'est stockée.
-- **Seule exception en `prod` : le lien/QR de fin de partie** (`/fin/{token}`), accessible sans JWT depuis n'importe quel appareil. Le token est l'unique autorisation : aléatoire (≥ 128 bits), stocké haché, rattaché à une seule partie, **à usage unique**, expirant, limité en débit, et ne permet que de désigner le gagnant ou de mettre la partie en pause. Il ne doit exposer aucune autre donnée. Une règle Cloudflare Access de type Bypass limitée à ce chemin est requise : voir `docs/fin-de-partie-qr.md`.
+- **Exceptions en `prod` :**
+  - Le lien/QR de fin de partie (`/fin/{token}`) est accessible sans JWT depuis n'importe quel appareil. Le token est l'unique autorisation : aléatoire (≥ 128 bits), stocké haché, rattaché à une seule partie, **à usage unique**, expirant, limité en débit, et ne permet que de désigner le gagnant ou de mettre la partie en pause. Il ne doit exposer aucune autre donnée. Une règle Cloudflare Access de type Bypass limitée à ce chemin est requise : voir `docs/fin-de-partie-qr.md`.
+  - Le téléversement vidéo utilise une entrée HTTP distincte, limitée au réseau local et isolée de toutes les routes applicatives, sans accès par cookie. Un jeton aléatoire d'au moins 256 bits, stocké haché, à usage unique et expirant est l'unique autorisation de dépôt ; son émission dans l'administration exige JWT et CSRF. Aucun header client ne prouve l'origine locale : l'isolation du port et le pare-feu doivent être vérifiés. Ce port ne doit pas être publié sur Internet ni exposer `/fin/**`. Le HTTP en clair sur le LAN est un risque accepté ; aucune règle Cloudflare supplémentaire n'est requise.
 - **`prod` = Cloudflare Access ; `dev` (local) = aucune authentification** : tout accès est autorisé sans login ni JWT. Ce mode ne doit jamais être actif en `prod` (la vérification Cloudflare est obligatoire et ne peut pas être désactivée par configuration).
-- Toute modification de ce mécanisme doit être couverte par des tests (JWT valide, expiré, mauvaise audience, absent en `prod` ; accès libre en `dev` ; token de fin de partie valide, expiré, déjà utilisé, d'une autre partie).
+- Toute modification de ce mécanisme doit être couverte par des tests (JWT valide, expiré, mauvaise audience, absent en `prod` ; accès libre en `dev` ; token de fin de partie valide, expiré, déjà utilisé, d'une autre partie ; jeton d'upload valide, absent, expiré, déjà utilisé et réservé en concurrence, avec vérification de l'isolation du port).
 
 ## Images et sauvegarde
 - Images uploadées : stockées sur un **volume** (jamais en base ni en mémoire complète). Images par URL : URL prioritaire et copie locale de secours sur ce volume, téléchargée automatiquement en arrière-plan avec suivi admin, SSRF, format et taille contrôlés ; repli sur toute erreur de chargement d'une ressource image uniquement.

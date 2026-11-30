@@ -5,6 +5,12 @@
  */
 body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow: hidden; display: block; }
 
+.zone-videos { position: fixed; inset: 0; z-index: 100; background: var(--video-fond); }
+.zone-videos[hidden], .zone-videos [hidden] { display: none !important; }
+.zone-videos video, .lecteur-youtube, .lecteur-youtube iframe { width: 100%; height: 100%; border: 0; }
+.zone-videos video { object-fit: cover; }
+.zone-videos button { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
 .zone { position: relative; min-height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center;
         background-color: var(--nuit); transition: background-color .6s ease; }
 .zone::before, .zone::after { content: ''; position: absolute; width: 18vmin; height: 18vmin; pointer-events: none;

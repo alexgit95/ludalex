@@ -102,6 +102,37 @@ class Reglage <<table reglage>> {
   cle : VARCHAR(100)  ' unique ; clé du catalogue (ex. statistiques.jeu-dormant-mois)
   valeur : VARCHAR(200)  ' seules les valeurs modifiées sont stockées ; défaut sinon
 }
+class Video <<table video>> {
+  id : BIGINT <<PK>>
+  nom : VARCHAR(200)
+  type : VARCHAR(10) ' LOCALE | YOUTUBE
+  reference : VARCHAR(255)
+}
+class Playlist <<table playlist_video>> {
+  id : BIGINT <<PK>>
+  nom : VARCHAR(200)
+  active : BOOLEAN
+  position : INTEGER
+}
+class EntreePlaylist <<table entree_playlist_video>> {
+  id : BIGINT <<PK>>
+  playlist_id : BIGINT <<FK>>
+  video_id : BIGINT <<FK>>
+  position : INTEGER
+}
+Playlist "1" <-- "0..*" EntreePlaylist
+Video "1" <-- "0..*" EntreePlaylist
+class JetonUploadVideo <<table jeton_upload_video>> {
+  id : BIGINT <<PK>>
+  empreinte : VARCHAR(64) ' SHA-256, unique
+  nom : VARCHAR(200)
+  format : VARCHAR(4)
+  expire_le : TIMESTAMP
+  reserve : BOOLEAN
+}
+class JournalRestauration <<table journal_restauration>> {
+  id : VARCHAR(36) <<PK>> ' marqueur de commit du journal sur les volumes
+}
 Partie "1" *-- "1..*" Participation
 Partie "1" *-- "0..*" Equipe
 Joueur "1" <-- "0..*" Participation

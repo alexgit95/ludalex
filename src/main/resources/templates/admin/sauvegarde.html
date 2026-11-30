@@ -8,6 +8,7 @@
         <h2>Sauvegarde</h2>
         <p>Un seul fichier ZIP contient toutes les données (joueurs, jeux, prêts, parties), les images uploadées
             et les copies locales disponibles des images par adresse web.</p>
+        <p>Les vidéos et playlists ne sont pas incluses dans le ZIP.</p>
         <p><a class="bouton" th:href="@{/admin/sauvegarde/telecharger}">Télécharger la sauvegarde</a></p>
     </section>
 
@@ -16,6 +17,9 @@
         <p class="erreur"><strong>Attention :</strong> la restauration remplace <strong>toutes</strong> les données
             et toutes les images actuelles par celles de la sauvegarde. Les liens de fin de partie existants
             deviennent invalides.</p>
+        <p class="erreur"><strong>Les vidéos locales et les playlists seront supprimées et ne pourront pas être
+            restaurées depuis ce ZIP.</strong> Téléchargez les vidéos individuellement avant la restauration si vous
+            souhaitez les conserver.</p>
         <form id="formulaire-restauration" class="formulaire" th:attr="data-entete-confirmation=${enteteConfirmation}">
             <label>Fichier de sauvegarde (ZIP, <span th:text="${tailleMaxMo}">512</span> Mo maximum)
                 <input type="file" name="sauvegarde" accept=".zip,application/zip" required>

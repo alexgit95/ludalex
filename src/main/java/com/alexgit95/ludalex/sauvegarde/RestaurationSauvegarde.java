@@ -4,11 +4,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Comparator;
 import java.util.Set;
 import java.util.UUID;
@@ -20,12 +18,14 @@ import java.util.zip.ZipFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import com.alexgit95.ludalex.images.StockageImages;
 import com.alexgit95.ludalex.images.CoordinationImages;
 import com.alexgit95.ludalex.images.CopiesImages;
+import com.alexgit95.ludalex.videos.CoordinationVideos;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.Manifeste;
 
@@ -47,6 +47,10 @@ public class RestaurationSauvegarde {
     private final ValidateurSauvegarde validateur;
     private final ImportDonnees importDonnees;
     private final StockageImages stockage;
+    private final FichiersRestauration fichiers;
+    private final JournalRestaurationRepository journaux;
+    private final CoordinationVideos videos;
+    private final AccesRestauration acces;
     private final ReentrantLock verrou = new ReentrantLock();
     private CoordinationImages coordination = new CoordinationImages();
     private CopiesImages copies;
@@ -58,11 +62,16 @@ public class RestaurationSauvegarde {
     }
 
     public RestaurationSauvegarde(SauvegardeProperties proprietes, ValidateurSauvegarde validateur,
-            ImportDonnees importDonnees, StockageImages stockage) {
+            ImportDonnees importDonnees, StockageImages stockage, FichiersRestauration fichiers,
+            JournalRestaurationRepository journaux, CoordinationVideos videos, AccesRestauration acces) {
         this.proprietes = proprietes;
         this.validateur = validateur;
         this.importDonnees = importDonnees;
         this.stockage = stockage;
+        this.fichiers = fichiers;
+        this.journaux = journaux;
+        this.videos = videos;
+        this.acces = acces;
     }
 
     public long tailleMax() {
@@ -78,13 +87,30 @@ public class RestaurationSauvegarde {
         try {
             temporaire = recevoir(flux);
             ValidateurSauvegarde.Resultat resultat = validateur.valider(temporaire);
-            coordination.verrou().lock();
+            acces.exclusif().lock();
             try {
-                coordination.invalider();
-                appliquer(temporaire, resultat);
+                if (!acces.estDisponible()) {
+                    throw new IllegalStateException("Restauration indisponible : redémarrage nécessaire");
+                }
+                coordination.verrou().lock();
+                videos.restauration().lock();
+                try {
+                    coordination.invalider();
+                    appliquer(temporaire, resultat);
+                } finally {
+                    try {
+                        if (copies != null) {
+                            copies.apresRestauration();
+                        }
+                    } catch (RuntimeException exception) {
+                        LOG.error("Relance des copies après restauration impossible", exception);
+                    } finally {
+                        videos.restauration().unlock();
+                        coordination.verrou().unlock();
+                    }
+                }
             } finally {
-                try { if (copies != null) { copies.apresRestauration(); } }
-                finally { coordination.verrou().unlock(); }
+                acces.exclusif().unlock();
             }
             return resultat.manifeste();
         } catch (IOException e) {
@@ -128,55 +154,82 @@ public class RestaurationSauvegarde {
         if (Files.getFileStore(racine).getUsableSpace() < resultat.octetsImages() + MARGE_DISQUE) {
             throw new SauvegardeInvalideException("Espace disque insuffisant pour restaurer les images");
         }
-        Path preparation = racine.resolve(PREFIXE_PREPARATION + UUID.randomUUID());
+        String id = UUID.randomUUID().toString();
+        boolean importCommence = false;
         try (ZipFile zip = new ZipFile(archive.toFile())) {
-            Files.createDirectory(preparation);
+            fichiers.preparer(id, resultat.images());
             for (String nom : resultat.images()) {
-                extraire(zip, nom, preparation);
+                extraire(zip, nom, fichiers.destinationImage(id, nom));
             }
-            importDonnees.remplacer(zip);
-            installer(preparation, racine, resultat.images());
-        } finally {
-            supprimerArborescence(preparation);
+            fichiers.mettreDeCote(id);
+            fichiers.installer(id);
+            importCommence = true;
+            importDonnees.remplacer(zip, id);
+        } catch (IOException | RuntimeException exception) {
+            boolean commis;
+            try {
+                commis = importCommence && journaux.existsById(id);
+            } catch (RuntimeException incertitude) {
+                exception.addSuppressed(incertitude);
+                acces.fermer();
+                throw new IllegalStateException("État de restauration incertain ; redémarrage nécessaire", exception);
+            }
+            if (!commis) {
+                try {
+                    fichiers.annuler(id);
+                } catch (IOException annulation) {
+                    exception.addSuppressed(annulation);
+                    acces.fermer();
+                    throw new IllegalStateException("Récupération incomplète ; redémarrage nécessaire", exception);
+                }
+                throw exception;
+            }
+            LOG.warn("Restauration validée malgré une erreur après commit : {}", exception.getClass().getSimpleName());
+        }
+        try {
+            fichiers.nettoyer(id);
+            journaux.deleteById(id);
+        } catch (IOException | RuntimeException exception) {
+            LOG.warn("Nettoyage de restauration différé : {}", exception.getClass().getSimpleName());
         }
     }
 
-    private static void extraire(ZipFile zip, String nom, Path preparation) throws IOException {
+    private static void extraire(ZipFile zip, String nom, Path destination) throws IOException {
         ZipEntry entree = zip.getEntry(FormatSauvegarde.DOSSIER_IMAGES + nom);
-        Path destination = preparation.resolve(nom).normalize();
-        if (!destination.startsWith(preparation)) {
-            throw new SauvegardeInvalideException("Chemin dangereux dans la sauvegarde");
-        }
         try (InputStream flux = zip.getInputStream(entree)) {
             Files.copy(flux, destination);
         }
     }
 
-    /** Après le commit : les images de la sauvegarde remplacent celles du volume, les autres sont supprimées. */
-    private void installer(Path preparation, Path racine, Set<String> images) {
-        try {
-            for (String nom : images) {
-                deplacer(preparation.resolve(nom), racine.resolve(nom));
-            }
-            try (DirectoryStream<Path> fichiers = Files.newDirectoryStream(racine)) {
-                for (Path fichier : fichiers) {
-                    String nom = fichier.getFileName().toString();
-                    if (StockageImages.estNomValide(nom) && !images.contains(nom) && Files.isRegularFile(fichier)) {
-                        Files.deleteIfExists(fichier);
+    @EventListener(ApplicationStartedEvent.class)
+    public void recupererRestaurations() throws IOException {
+        Path racine = fichiers.racineImages();
+        if (!Files.isDirectory(racine)) {
+            acces.ouvrir();
+            return;
+        }
+        acces.ouvrir();
+        try (DirectoryStream<Path> restes = Files.newDirectoryStream(racine, FichiersRestauration.PREFIXE + "*")) {
+            for (Path reste : restes) {
+                if (!Files.isDirectory(reste, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                    throw new IOException("Journal de restauration invalide : " + reste.getFileName());
+                }
+                String nom = reste.getFileName().toString();
+                String id = nom.substring(FichiersRestauration.PREFIXE.length());
+                try {
+                    if (!UUID.fromString(id).toString().equals(id)) {
+                        continue;
                     }
+                } catch (IllegalArgumentException exception) {
+                    continue;
+                }
+                if (journaux.existsById(id)) {
+                    fichiers.nettoyer(id);
+                    journaux.deleteById(id);
+                } else {
+                    fichiers.annuler(id);
                 }
             }
-        } catch (IOException e) {
-            LOG.error("Données restaurées mais installation des images incomplète : {}", e.toString());
-            throw new IllegalStateException("Données restaurées, mais les images n'ont pas pu être toutes installées", e);
-        }
-    }
-
-    private static void deplacer(Path source, Path destination) throws IOException {
-        try {
-            Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(source, destination, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -189,7 +242,9 @@ public class RestaurationSauvegarde {
         }
         try (DirectoryStream<Path> restes = Files.newDirectoryStream(racine, PREFIXE_PREPARATION + "*")) {
             for (Path reste : restes) {
-                supprimerArborescence(reste);
+                if (!reste.getFileName().toString().startsWith(FichiersRestauration.PREFIXE)) {
+                    supprimerArborescence(reste);
+                }
             }
         } catch (IOException e) {
             LOG.warn("Nettoyage des restes de restauration impossible : {}", e.toString());

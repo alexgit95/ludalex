@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/base :: layout('Ajouter une vidéo', ~{::main})}">
+<body>
+<main class="contenu">
+    <h1>Ajouter une vidéo locale</h1>
+    <p class="message" th:if="${message}" th:text="${message}"></p>
+    <p class="erreur" th:if="${erreur}" th:text="${erreur}"></p>
+    <h2>Adresse locale</h2>
+    <form method="post" th:action="@{/admin/videos/upload/configuration}" class="formulaire">
+        <label>Adresse IPv4 <input name="ip" required th:value="${adresse != null ? adresse.ip : ''}"></label>
+        <label>Port <input name="port" type="number" min="1" max="65535" required
+                           th:value="${adresse != null ? adresse.port : ''}"></label>
+        <button type="submit">Enregistrer</button>
+    </form>
+    <h2>Nouvelle vidéo</h2>
+    <form method="post" th:action="@{/admin/videos/upload/commande}" class="formulaire">
+        <label>Nom <input name="nom" maxlength="200" required></label>
+        <label>Format <select name="format"><option value="mp4">MP4</option><option value="webm">WebM</option></select></label>
+        <button type="submit">Générer la commande</button>
+    </form>
+    <div th:if="${commande != null}">
+        <label for="commande-upload">Commande</label>
+        <textarea id="commande-upload" rows="4" readonly th:text="${commande}"></textarea>
+        <button type="button" onclick="const champ = document.getElementById('commande-upload'); champ.select(); if (navigator.clipboard &amp;&amp; window.isSecureContext) { navigator.clipboard.writeText(champ.value).catch(() => document.execCommand('copy')); } else { document.execCommand('copy'); }">Copier</button>
+    </div>
+    <p><a th:href="@{/admin/videos}">Retour aux vidéos et playlists</a></p>
+</main>
+</body>
+</html>

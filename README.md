@@ -6,7 +6,23 @@ Les spécifications détaillées sont dans le dossier `openspec/` ; le plan des 
 
 ## État d'avancement
 
-Version courante : **6.0.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy.
+Version courante : **13.0.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
+
+## Playlists vidéo
+
+Dans **Admin > Vidéos et playlists**, il est possible de créer, activer et ordonner plusieurs playlists, d'ajouter des liens YouTube et de choisir l'ordre de leurs vidéos. Une vidéo peut figurer dans plusieurs playlists. La suppression d'une vidéo exige une confirmation et la retire de toutes les playlists. Les fichiers locaux disponibles peuvent être téléchargés individuellement.
+
+En veille, les playlists actives sont jouées dans l'ordre : dix minutes de lecture effective alternent avec une minute de diaporama et de galerie. La vidéo reprend au même endroit après une partie ou un remplacement d'écran ; un rechargement complet repart au début. Les vidéos locales remplissent l'écran par recadrage ; le lecteur YouTube reste entier, avec des bandes noires si nécessaire. Les publicités et les restrictions YouTube restent applicables. Si le navigateur bloque la lecture avec son, utiliser le bouton de démarrage affiché. Une vidéo illisible est sautée ; si aucune n'est lisible, le diaporama continue.
+
+La page **Ajouter une vidéo locale** conserve l'IP privée et le port locaux et génère une commande `curl.exe` avec un jeton à usage unique valable cinq minutes pour démarrer l'envoi. Remplacer `CHEMIN_DU_FICHIER` par le chemin local du fichier, puis lancer la commande. MP4 et WebM sont acceptés sans analyse du contenu ; la taille maximale par défaut est de 4 Gio. L'adresse locale et les vidéos ne figurent pas dans le ZIP.
+
+L'entrée HTTP distincte est désactivée par défaut. Pour l'utiliser avec Docker :
+
+1. Définir `LUDALEX_VIDEOS_UPLOAD_ACTIF=true`, `LUDALEX_UPLOAD_BIND_IP` sur l'IP privée du Raspberry Pi et, si nécessaire, `LUDALEX_UPLOAD_PORT` sur le port local choisi ; redéployer la stack.
+2. Autoriser ce port uniquement depuis le LAN et vérifier le filtrage des ports publiés par Docker, notamment la chaîne `DOCKER-USER` le cas échéant. Ne pas configurer de redirection de port sur le routeur et vérifier qu'il n'est pas accessible depuis Internet.
+3. Renseigner la même IP et le même port dans **Admin > Vidéos et playlists > Ajouter une vidéo locale**. L'administration reste protégée par Cloudflare Access et aucun changement de règle Cloudflare n'est nécessaire.
+
+Le trafic HTTP local, notamment le jeton et le fichier, est en clair sur le LAN : ce risque est accepté. Le jeton est utilisable une seule fois ; après un échec, générer une nouvelle commande. Par défaut, Docker ne lie le port qu'à `127.0.0.1`, et le serveur reste désactivé.
 
 ## Parties en direct
 
@@ -40,11 +56,11 @@ Réglages : `ludalex.affichage.url-publique` (origine du QR, déduite de la requ
 
 ## Sauvegarde et restauration
 
-L'écran **Admin > Sauvegarde et restauration** (`/admin/sauvegarde`) permet de ne rien perdre si la carte SD du Raspberry Pi meurt ou si le moteur de base change.
+L'écran **Admin > Sauvegarde et restauration** (`/admin/sauvegarde`) permet de sauvegarder les données de ludothèque et les images, et de les transférer entre moteurs de base.
 
-- **Sauvegarde** : « Télécharger la sauvegarde » fournit un seul fichier `ludalex-sauvegarde-<date>.zip` avec les données (joueurs, jeux, prêts, parties, participations, équipes, réglages), les images uploadées et les copies disponibles des images par URL avec leurs associations. Les copies partagées sont incluses une seule fois ; les URL sans copie restent exportées. Les tokens de fin de partie, la configuration et les erreurs techniques de collecte ne sont pas sauvegardés. Le fichier est écrit en flux (lecture par lots de 500 enregistrements), sans charger la base en mémoire.
-- **Restauration** : on ré-uploade le ZIP **tel quel**, sans le modifier. Elle **remplace tout** (données et images) et n'est lancée qu'après saisie du mot `RESTAURER` et avec un jeton CSRF valide. Une sauvegarde faite en `dev` (SQLite) se restaure en `prod` (PostgreSQL) et inversement. Les archives v1 à v3 restent acceptées (les réglages reviennent alors aux valeurs par défaut) ; les nouvelles archives v4 nécessitent LUDALEX 3.0.0 ou ultérieur. Les copies absentes sont automatiquement planifiées ; les copies restaurées ne sont pas retéléchargées. Gardez la sauvegarde et le volume d'avant mise à jour pour revenir à une ancienne version. Les liens de fin de partie existants deviennent invalides.
-- **Sûreté** : le ZIP est entièrement validé avant la moindre suppression (chemins dangereux ou « zip slip », entrées hors `manifest.json`, `donnees/`, `images/`, nombre d'entrées, taille et taux de décompression, images réelles PNG/JPEG/GIF/WebP de 2 Mo maximum, version du format, références cohérentes, compteurs du manifeste). Le remplacement des données est une seule transaction : en cas d'échec, données et images précédentes sont conservées. Une seule restauration à la fois.
+- **Sauvegarde** : « Télécharger la sauvegarde » fournit un seul fichier `ludalex-sauvegarde-<date>.zip` avec les données (joueurs, jeux, prêts, parties, participations, équipes, réglages), les images uploadées et les copies disponibles des images par URL avec leurs associations. Les copies partagées sont incluses une seule fois ; les URL sans copie restent exportées. Les vidéos, playlists, jetons, configuration locale et erreurs techniques de collecte ne sont pas sauvegardés. Télécharger les vidéos individuellement pour les conserver. Le fichier est écrit en flux (lecture par lots de 500 enregistrements), sans charger la base en mémoire.
+- **Restauration** : on ré-uploade le ZIP **tel quel**, sans le modifier. Elle **remplace tout** (données et images) et n'est lancée qu'après saisie du mot `RESTAURER` et avec un jeton CSRF valide. Les vidéos locales, playlists et jetons d'upload existants sont supprimés sans être restaurés ; l'IP et le port locaux sont conservés. Une sauvegarde faite en `dev` (SQLite) se restaure en `prod` (PostgreSQL) et inversement. Les archives v1 à v3 restent acceptées (les réglages reviennent alors aux valeurs par défaut) ; les nouvelles archives v4 nécessitent LUDALEX 3.0.0 ou ultérieur. Les copies absentes sont automatiquement planifiées ; les copies restaurées ne sont pas retéléchargées. Gardez la sauvegarde et les volumes d'avant mise à jour pour revenir à une ancienne version. Les liens de fin de partie existants deviennent invalides.
+- **Sûreté** : le ZIP est entièrement validé avant la moindre suppression (chemins dangereux ou « zip slip », entrées hors `manifest.json`, `donnees/`, `images/`, nombre d'entrées, taille et taux de décompression, images réelles PNG/JPEG/GIF/WebP de 2 Mo maximum, version du format, références cohérentes, compteurs du manifeste). Les images et vidéos sont mises à l'écart de façon réversible ; un journal et un marqueur transactionnel permettent de revenir en arrière ou de terminer le nettoyage après interruption. Les requêtes attendent pendant le remplacement ; si la récupération est impossible, l'accès reste bloqué jusqu'à réparation et redémarrage. Une seule restauration à la fois.
 - **Limites** : le ZIP est reçu comme corps brut de la requête (pas en multipart) et écrit dans un fichier temporaire. Réglages : `ludalex.sauvegarde.taille-max` (512MB), `ludalex.sauvegarde.taille-decompressee-max` (1GB), `ludalex.sauvegarde.entrees-max` (10000), `ludalex.sauvegarde.ratio-max` (200) et `ludalex.sauvegarde.repertoire-temporaire` (répertoire temporaire du système par défaut, variable Docker `LUDALEX_SAUVEGARDE_REPERTOIRE_TEMPORAIRE`). Derrière Cloudflare, l'envoi est limité par l'offre (100 Mo en gratuit).
 
 ### Format de sauvegarde (version 4)
@@ -55,7 +71,7 @@ donnees/joueurs.json     un tableau JSON par type : joueurs, jeux, parties, equi
 images/<nom>.<ext>       uploads et copies disponibles référencés par les données
 ```
 
-`donnees/reglages.json` (obligatoire à partir de la v4) contient les paires `{cle, valeur}` de la table `reglage` : tout réglage présent en base, y compris ajouté plus tard, est exporté sans changer le format. Une clé inconnue, une valeur invalide ou un compteur incohérent font refuser l'archive avant toute suppression. Les dates sont en ISO-8601, les décimaux en chaînes, les images par `{type: UPLOAD|URL, reference, copie}` : `copie` est le nom facultatif du fichier de secours pour une source URL. Les associations de `copie_image` sont intégrées aux images, pas à un tableau de travaux techniques. `jeux.json` inclut l'indicateur `plusieursVariantes`; `parties.json` inclut le libellé facultatif `variante`. Les identifiants d'origine (`idSauvegarde`) ne servent que de références : de nouveaux identifiants sont générés à la restauration, ce qui rend le format indépendant du moteur. Les archives v1/v2 sans les nouvelles propriétés sont restaurées avec les valeurs par défaut. **Règle d'évolution** : toute nouvelle entité ou colonne doit être ajoutée au format (un test vérifie que chaque entité JPA est exportée) ; un changement incompatible incrémente `formatVersion`, la restauration refuse toute version inconnue, et une évolution du format est un breaking change documenté dans le changelog.
+`donnees/reglages.json` (obligatoire à partir de la v4) contient les paires `{cle, valeur}` de la table `reglage` : tout réglage présent en base, y compris ajouté plus tard, est exporté sans changer le format. Une clé inconnue, une valeur invalide ou un compteur incohérent font refuser l'archive avant toute suppression. Les dates sont en ISO-8601, les décimaux en chaînes, les images par `{type: UPLOAD|URL, reference, copie}` : `copie` est le nom facultatif du fichier de secours pour une source URL. Les associations de `copie_image` sont intégrées aux images, pas à un tableau de travaux techniques. `jeux.json` inclut l'indicateur `plusieursVariantes`; `parties.json` inclut le libellé facultatif `variante`. Les identifiants d'origine (`idSauvegarde`) ne servent que de références : de nouveaux identifiants sont générés à la restauration, ce qui rend le format indépendant du moteur. Les archives v1/v2 sans les nouvelles propriétés sont restaurées avec les valeurs par défaut. **Règle d'évolution** : chaque entité JPA doit être exportée ou explicitement exclue (un test le vérifie) ; un changement incompatible incrémente `formatVersion`, la restauration refuse toute version inconnue, et une évolution du format est un breaking change documenté dans le changelog.
 
 ## Import MyLudo
 
@@ -192,6 +208,10 @@ Sauvegarder la base et le volume des images avant déploiement. Hibernate ajoute
 | `CF_ACCESS_AUD` | Audience (AUD) de l'application Cloudflare Access |
 | `JAVA_OPTS` | Optionnelle, options JVM (défaut : `-Xmx384m -XX:+UseSerialGC -Djava.awt.headless=true`) |
 | `LUDALEX_IMAGES_REPERTOIRE` | Optionnelle, volume des images (défaut Docker : `/data/images`) |
+| `LUDALEX_VIDEOS_REPERTOIRE` | Volume des vidéos et de la configuration locale (défaut Docker : `/data/videos`) |
+| `LUDALEX_VIDEOS_UPLOAD_ACTIF` | Active l'entrée HTTP de dépôt local (défaut : `false`) |
+| `LUDALEX_UPLOAD_BIND_IP` / `LUDALEX_UPLOAD_PORT` | IP et port publiés par Docker pour l'upload (défaut : `127.0.0.1:8182`) |
+| `LUDALEX_VIDEOS_TAILLE_MAX` | Taille maximale d'un fichier vidéo (défaut : `4GB`) |
 
 Toutes les variables obligatoires manquantes font échouer le démarrage avec un message explicite.
 
@@ -201,8 +221,8 @@ L'application ne gère ni compte, ni mot de passe, ni rôle.
 
 - **prod** : chaque requête doit porter un JWT Cloudflare Access valide (header `Cf-Access-Jwt-Assertion`) : signature, expiration, émetteur et audience. Sans JWT valide : 401 ; mauvaise audience : 403. Aucune identité n'est conservée.
 - **dev** : tout est autorisé, sans login ni JWT. Ce mode ne peut pas être activé en `prod`.
-- **Exception** : le chemin `/fin/**` (lien/QR de fin de partie) n'exige pas de JWT ; il est protégé par un token à usage unique. Voir `docs/fin-de-partie-qr.md` pour la règle Cloudflare à créer.
-- Le CSRF est actif sur toutes les requêtes modifiantes.
+- **Exceptions** : `/fin/**` est protégé par son token de fin de partie ; voir `docs/fin-de-partie-qr.md`. Le port local distinct d'upload vidéo n'expose que le dépôt par jeton à usage unique, sans cookie ni JWT, et doit être isolé du réseau public.
+- Le CSRF est actif sur les requêtes applicatives modifiantes, y compris l'émission d'un jeton d'upload ; le dépôt local n'utilise pas de cookie.
 
 ## Lancer en local (dev)
 
@@ -232,6 +252,8 @@ docker compose up --build
 ```bash
 C:\USINE_LOGICIELLE\apache-maven\bin\mvn test
 ```
+
+Les tests du minuteur et des interruptions vidéo s'exécutent séparément avec `node --test src/test/js/*.test.js` ; Node.js n'est pas nécessaire au fonctionnement de l'application.
 
 ## Documentation
 

@@ -109,7 +109,9 @@ class AffichageControllerTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html).contains("data-images=")
-            .contains("/js/htmx.min.js").contains("/js/affichage.js").contains("hx-get=\"/affichage/etat\"")
+            .contains("/js/htmx.min.js").contains("/js/affichage.js")
+            .contains("/js/rotation-video.js").contains("/js/affichage-videos.js")
+            .contains("id=\"zone-videos\"").contains("hx-get=\"/affichage/etat\"")
                 .contains("hx-trigger=\"every 3s\"").contains("QR code pour lancer une partie");
     }
 

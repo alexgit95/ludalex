@@ -6,11 +6,11 @@ Diaporama de veille embarqué affiché lorsqu'aucune partie n'est active.
 ## Requirements
 
 ### Requirement: Diaporama de veille
-Lorsqu'aucune partie n'est en cours ou en pause, l'écran Affichage SHALL présenter un diaporama en boucle d'images embarquées, sélectionnées selon l'orientation de la fenêtre, avec un fondu entre les images. S'il existe des parties terminées, le diaporama SHALL être interrompu par la galerie des cinq dernières parties après un nombre aléatoire de deux à cinq affichages d'image. Chaque image et chaque passage de la galerie SHALL durer dix secondes.
+Lorsqu'aucune partie n'est en cours ou en pause, l'écran Affichage SHALL présenter un diaporama en boucle d'images embarquées, sélectionnées selon l'orientation de la fenêtre, avec un fondu entre les images. S'il existe des parties terminées, le diaporama SHALL être interrompu par la galerie des cinq dernières parties après un nombre aléatoire de deux à cinq affichages d'image. Chaque image et chaque passage de la galerie SHALL durer dix secondes. Si une playlist vidéo est active, cette rotation SHALL être alternée avec les créneaux vidéo selon la spécification des playlists ; en l'absence de vidéo lisible, elle SHALL continuer normalement.
 
 #### Scenario: Aucune partie
 - **WHEN** aucune partie n'est active
-- **THEN** l'écran affiche le diaporama avec un fondu entre les images adaptées à l'orientation
+- **THEN** l'écran affiche le diaporama avec un fondu entre les images adaptées à l'orientation, pendant la phase de veille existante
 
 #### Scenario: Lancement d'une partie
 - **WHEN** une partie est lancée pendant le diaporama

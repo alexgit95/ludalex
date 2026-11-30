@@ -49,7 +49,7 @@ Une mise en pause consomme aussi le token ; un nouveau token est généré à la
 | `ludalex.affichage.renouvellement-token` | `24h` | Un token expirant plus tôt est renouvelé |
 | `ludalex.fin.en-tete-ip` | vide (`CF-Connecting-IP` en `prod`) | En-tête qui porte l'adresse du client ; Cloudflare l'écrase, un client ne peut donc pas le falsifier derrière lui |
 
-Conséquence : l'application ne doit pas être joignable autrement que par Cloudflare en `prod`, sinon l'en-tête d'adresse pourrait être falsifié pour contourner la limitation.
+Conséquence : l'entrée applicative et `/fin/**` ne doivent pas être joignables autrement que par Cloudflare en `prod`, sinon l'en-tête d'adresse pourrait être falsifié pour contourner la limitation. L'entrée HTTP distincte d'upload vidéo peut être accessible sur le LAN uniquement : elle ne doit exposer aucune route applicative, notamment pas `/fin/**`.
 
 ## À faire côté Cloudflare
 
