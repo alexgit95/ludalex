@@ -34,6 +34,7 @@ import com.alexgit95.ludalex.parties.ResultatCooperatif;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.VuePartie;
 import com.alexgit95.ludalex.reglages.ReglageCle;
+import com.alexgit95.ludalex.videos.LecturePlaylistService;
 import com.alexgit95.ludalex.reglages.ReglagesService;
 
 class AffichageServiceTest {
@@ -48,6 +49,7 @@ class AffichageServiceTest {
     private CodeQr codeQr;
     private DiaporamaImages diaporama;
     private ReglagesService reglages;
+    private LecturePlaylistService lecture;
     private AffichageService service;
 
     @BeforeEach
@@ -59,11 +61,14 @@ class AffichageServiceTest {
         codeQr = mock(CodeQr.class);
         diaporama = mock(DiaporamaImages.class);
         reglages = mock(ReglagesService.class);
+        lecture = mock(LecturePlaylistService.class);
         service = new AffichageService(enCours, parties, repertoire, qr, codeQr, diaporama,
-                new AffichageProperties(Duration.ofSeconds(15), Duration.ofHours(24), ""), reglages,
+                new AffichageProperties(Duration.ofSeconds(15), Duration.ofHours(24), ""), reglages, lecture,
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
         when(reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).thenReturn(10);
         when(reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).thenReturn(1);
+        when(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).thenReturn(0);
+        when(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).thenReturn(2);
         when(enCours.active()).thenReturn(Optional.empty());
         when(repertoire.terminesDepuis(any(), any())).thenReturn(List.of());
         when(diaporama.urls()).thenReturn(List.of("/diaporama/a.svg", "/diaporama/b.svg"));
@@ -101,7 +106,10 @@ class AffichageServiceTest {
 
         assertThat(etat.type()).isEqualTo(EtatAffichage.Type.VEILLE);
         assertThat(etat.images()).containsExactly("/diaporama/a.svg", "/diaporama/b.svg");
-        assertThat(etat.signature()).isEqualTo("VEILLE:0:10:1");
+        assertThat(etat.signature()).isEqualTo("VEILLE:0:10:1:false:false:2");
+        assertThat(etat.videosActives()).isFalse();
+        assertThat(etat.repriseSuivante()).isFalse();
+        assertThat(etat.fonduSecondes()).isEqualTo(2);
         assertThat(etat.extraitMinutes()).isEqualTo(10);
         assertThat(etat.veilleMinutes()).isEqualTo(1);
         assertThat(etat.qrSvg()).isNull();
@@ -109,6 +117,25 @@ class AffichageServiceTest {
         verify(qr, never()).regenerer(any());
         assertThat(etat.vue()).isNull();
         assertThat(etat.fond()).isNull();
+    }
+
+    @Test
+    void signalePlaylistActiveEtReglagesVideoDansLaSignatureDeVeille() {
+        String avant = service.etat(ORIGINE, false).signature();
+        when(lecture.videosDisponibles()).thenReturn(true);
+        EtatAffichage avecVideos = service.etat(ORIGINE, false);
+        when(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).thenReturn(1);
+        EtatAffichage suivante = service.etat(ORIGINE, false);
+        when(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).thenReturn(0);
+        EtatAffichage sansFondu = service.etat(ORIGINE, false);
+
+        assertThat(avecVideos.videosActives()).isTrue();
+        assertThat(avecVideos.images()).containsExactly("/diaporama/a.svg", "/diaporama/b.svg");
+        assertThat(avecVideos.signature()).isNotEqualTo(avant);
+        assertThat(suivante.repriseSuivante()).isTrue();
+        assertThat(suivante.signature()).isNotEqualTo(avecVideos.signature());
+        assertThat(sansFondu.fonduSecondes()).isZero();
+        assertThat(sansFondu.signature()).isNotEqualTo(suivante.signature());
     }
 
     @Test

@@ -12,7 +12,14 @@ import com.alexgit95.ludalex.reglages.ReglageCle;
  * ne sont significatives qu'en veille.
  */
 public record EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
-        List<String> images, String signature, int extraitMinutes, int veilleMinutes) {
+        List<String> images, String signature, int extraitMinutes, int veilleMinutes, boolean videosActives,
+        boolean repriseSuivante, int fonduSecondes) {
+
+    public EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
+            List<String> images, String signature, int extraitMinutes, int veilleMinutes) {
+        this(type, vue, qrSvg, vainqueurs, defaite, images, signature, extraitMinutes, veilleMinutes, false, false,
+                ReglageCle.VIDEO_FONDU_SECONDES.defaut());
+    }
 
     public EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
             List<String> images, String signature) {

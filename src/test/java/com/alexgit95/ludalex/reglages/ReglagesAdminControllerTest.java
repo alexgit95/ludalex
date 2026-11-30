@@ -36,16 +36,21 @@ class ReglagesAdminControllerTest {
                 .andExpect(content().string(containsString("Jeu dormant")))
                 .andExpect(content().string(containsString("name=\"PRET_LONG_JOURS\"")))
                 .andExpect(content().string(containsString("name=\"VIDEO_EXTRAIT_MINUTES\"")))
-                .andExpect(content().string(containsString("name=\"VIDEO_VEILLE_MINUTES\"")));
+                .andExpect(content().string(containsString("name=\"VIDEO_VEILLE_MINUTES\"")))
+                .andExpect(content().string(containsString("name=\"VIDEO_REPRISE_SUIVANTE\"")))
+                .andExpect(content().string(containsString("name=\"VIDEO_FONDU_SECONDES\"")));
     }
 
     @Test
     void enregistreUneValeurValideEtLaRetabli() throws Exception {
         mvc.perform(post("/admin/reglages").with(csrf()).param("JEU_DORMANT_MOIS", "9")
                 .param("CLASSEMENT_PARTIES_MIN", "5").param("PRET_LONG_JOURS", "30")
-                .param("VIDEO_EXTRAIT_MINUTES", "15").param("VIDEO_VEILLE_MINUTES", "2"))
+                .param("VIDEO_EXTRAIT_MINUTES", "15").param("VIDEO_VEILLE_MINUTES", "2")
+                .param("VIDEO_REPRISE_SUIVANTE", "1").param("VIDEO_FONDU_SECONDES", "0"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/reglages"));
         assertThat(reglages.valeur(ReglageCle.JEU_DORMANT_MOIS)).isEqualTo(9);
+        assertThat(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).isEqualTo(1);
+        assertThat(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).isZero();
         assertThat(reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).isEqualTo(15);
         assertThat(reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).isEqualTo(2);
 
@@ -58,7 +63,8 @@ class ReglagesAdminControllerTest {
     void refuseUneValeurInvalideEtReaffichePageSansRienEnregistrer() throws Exception {
         mvc.perform(post("/admin/reglages").with(csrf()).param("JEU_DORMANT_MOIS", "-1")
                 .param("CLASSEMENT_PARTIES_MIN", "8").param("PRET_LONG_JOURS", "30")
-                .param("VIDEO_EXTRAIT_MINUTES", "10").param("VIDEO_VEILLE_MINUTES", "1"))
+                .param("VIDEO_EXTRAIT_MINUTES", "10").param("VIDEO_VEILLE_MINUTES", "1")
+                .param("VIDEO_REPRISE_SUIVANTE", "0").param("VIDEO_FONDU_SECONDES", "2"))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("Saisir un entier entre 1 et 120")));
         assertThat(reglages.valeur(ReglageCle.CLASSEMENT_PARTIES_MIN)).isEqualTo(5);
     }

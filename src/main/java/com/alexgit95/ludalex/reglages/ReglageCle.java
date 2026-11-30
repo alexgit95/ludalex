@@ -10,7 +10,10 @@ public enum ReglageCle {
     PRET_LONG_JOURS("statistiques.pret-long-jours", "Prêt long : nombre de jours", 30, 1, 3650),
     VIDEO_EXTRAIT_MINUTES("affichage.video-extrait-minutes", "Veille vidéo : durée d'un extrait (minutes)", 10, 1, 120),
     VIDEO_VEILLE_MINUTES("affichage.video-veille-minutes", "Veille vidéo : durée de la veille entre deux extraits (minutes)",
-            1, 1, 60);
+            1, 1, 60),
+    VIDEO_REPRISE_SUIVANTE("affichage.video-reprise-suivante",
+            "Retour de la vidéo : 0 = reprendre à la position, 1 = passer à la vidéo suivante", 0, 0, 1),
+    VIDEO_FONDU_SECONDES("affichage.video-fondu-secondes", "Fondu audio des vidéos (secondes, 0 = désactivé)", 2, 0, 10);
 
     private final String cle;
     private final String libelle;

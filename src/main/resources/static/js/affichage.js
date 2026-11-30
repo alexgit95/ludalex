@@ -4,6 +4,7 @@
     var minuteur = null;
     var zoneCourante = null;
     var changerOrientation = null;
+    var actualiserVeille = null;
 
     // Session Cloudflare expirée ou réseau coupé : on recharge la page entière pour que Cloudflare redemande la connexion
     document.addEventListener('htmx:afterRequest', function (evenement) {
@@ -28,6 +29,7 @@
             minuteur = null;
         }
         changerOrientation = null;
+        actualiserVeille = null;
         var conteneur = document.getElementById('diaporama');
         if (!conteneur) {
             return;
@@ -56,7 +58,45 @@
         var prochainRecapitulatif = 2 + Math.floor(Math.random() * 4);
         var vueVeille = 'image';
 
+        function sansImages() {
+            return !!veille && veille.dataset.videos === 'true' && veille.dataset.repliImages !== 'true';
+        }
+
+        // Veille entre deux extraits vidéo : statistiques et QR de lancement permanent, sans image
+        function appliquerStatistiques() {
+            var galerie = veille.querySelector('[data-vue="global"]');
+            veille.classList.add('stats-seules');
+            couches.forEach(function (couche) {
+                couche.classList.remove('visible');
+                couche.style.backgroundImage = '';
+            });
+            suivante = null;
+            vues.forEach(function (vue) {
+                vue.hidden = vue.dataset.vue !== (galerie ? 'global' : 'image');
+            });
+            vide.hidden = !!galerie;
+            if (qrLancement) {
+                qrLancement.hidden = false;
+            }
+        }
+
+        function actualiserMode() {
+            if (!veille) {
+                return;
+            }
+            if (sansImages()) {
+                appliquerStatistiques();
+            } else if (veille.classList.contains('stats-seules')) {
+                veille.classList.remove('stats-seules');
+                vueVeille = 'image';
+                afficherVue('image');
+            }
+        }
+
         function afficherImage(avancer, changement) {
+            if (sansImages()) {
+                return;
+            }
             var mode = window.matchMedia('(orientation: portrait)').matches ? 'portrait' : 'paysage';
             var selection = images.filter(function (url) {
                 var nom = url.substring(url.lastIndexOf('/') + 1);
@@ -114,8 +154,16 @@
         };
         if (veille) {
             afficherImage(false, false);
+            actualiserMode();
         }
+        actualiserVeille = actualiserMode;
         minuteur = setInterval(function () {
+            if (veille) {
+                actualiserMode();
+                if (sansImages()) {
+                    return;
+                }
+            }
             if (rotation) {
                 position = (position + 1) % ordre.length;
                 afficherVue(ordre[position]);
@@ -142,6 +190,11 @@
 
     document.addEventListener('DOMContentLoaded', demarrerAffichage);
     document.addEventListener('htmx:afterSettle', demarrerAffichage);
+    document.addEventListener('ludalex:veille-modifiee', function () {
+        if (actualiserVeille) {
+            actualiserVeille();
+        }
+    });
     window.matchMedia('(orientation: portrait)').addEventListener('change', function () {
         if (changerOrientation) {
             changerOrientation();

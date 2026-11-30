@@ -6,13 +6,21 @@ Les spécifications détaillées sont dans le dossier `openspec/` ; le plan des 
 
 ## État d'avancement
 
-Version courante : **13.1.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
+Version courante : **13.2.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
 
 ## Playlists vidéo
 
 Dans **Admin > Vidéos et playlists**, il est possible de créer, activer et ordonner plusieurs playlists, d'ajouter des liens YouTube et de choisir l'ordre de leurs vidéos. Une vidéo peut figurer dans plusieurs playlists. La suppression d'une vidéo exige une confirmation et la retire de toutes les playlists. Les fichiers locaux disponibles peuvent être téléchargés individuellement.
 
 En veille, les playlists actives sont jouées dans l'ordre : des extraits de lecture effective (10 minutes par défaut) alternent avec une pause de diaporama et de galerie (1 minute par défaut). Les deux durées se règlent dans **Admin > Réglages** et s'appliquent à l'écran ouvert en quelques secondes, sans rechargement ni perte de position (le temps déjà écoulé est conservé ; si la nouvelle durée est inférieure, la bascule est immédiate). La vidéo reprend au même endroit après une partie ou un remplacement d'écran ; un rechargement complet repart au début. Les vidéos locales remplissent l'écran par recadrage ; le lecteur YouTube reste entier, avec des bandes noires si nécessaire. Les publicités et les restrictions YouTube restent applicables. Si le navigateur bloque la lecture avec son, utiliser le bouton de démarrage affiché. Une vidéo illisible est sautée ; si aucune n'est lisible, le diaporama continue.
+
+**Veille sans images.** Tant qu'au moins une playlist active contient une vidéo, la pause entre deux extraits n'affiche plus d'images : seules la galerie des dernières parties et le QR de lancement (permanent) sont visibles (titre LUDALEX et QR s'il n'y a aucun historique). Si aucune vidéo n'est lisible, ou si les playlists actives sont vides, le diaporama d'images revient comme avant.
+
+**Retour de la vidéo.** Le réglage *Retour de la vidéo* (**Admin > Réglages**) choisit, après la pause de veille ou après une partie, entre reprendre la vidéo à sa position (défaut) et passer à la vidéo suivante de la playlist depuis son début.
+
+**Barre d'espace.** Sur l'écran Affichage, pendant la lecture d'une vidéo, la barre d'espace passe à la vidéo suivante ; elle est sans effet pendant une partie ou la pause de veille. Si le focus est dans le lecteur YouTube, la touche peut être captée par YouTube (le focus est rendu automatiquement au document quand c'est possible).
+
+**Fondu audio.** Le volume monte à l'ouverture de chaque vidéo (locale ou YouTube) et descend avant chaque coupure : fin d'extrait, fin de la vidéo et début d'une partie (le remplacement de l'écran est alors retardé de la durée du fondu). La durée se règle dans **Admin > Réglages** (2 s par défaut, de 0 à 10 ; 0 désactive). Limites : sur iOS/Safari le volume n'est pas modifiable (pas de fondu) et le fondu n'est pas garanti sur les publicités YouTube.
 
 La page **Ajouter une vidéo locale** conserve l'IP privée et le port locaux et génère une commande `curl.exe` avec un jeton à usage unique valable cinq minutes pour démarrer l'envoi. Remplacer `CHEMIN_DU_FICHIER` par le chemin local du fichier, puis lancer la commande. MP4 et WebM sont acceptés sans analyse du contenu ; la taille maximale par défaut est de 4 Gio. L'adresse locale et les vidéos ne figurent pas dans le ZIP.
 
@@ -116,7 +124,7 @@ Vue globale en chiffres et diagrammes (barres, anneaux, calendrier de chaleur, c
 
 ### Réglages (Admin > Réglages, `/admin/reglages`)
 
-Seuils des statistiques et durées de la veille vidéo, modifiables et rétablissables : jeu dormant (6 mois sans partie), nombre minimal de parties aux classements (5), prêt long (30 jours), durée d'un extrait vidéo (10 minutes, de 1 à 120) et durée de la veille entre deux extraits (1 minute, de 1 à 60). Ils sont stockés dans la table générique `reglage` (seules les valeurs modifiées) et inclus dans la sauvegarde et la restauration.
+Seuils des statistiques et durées de la veille vidéo, modifiables et rétablissables : jeu dormant (6 mois sans partie), nombre minimal de parties aux classements (5), prêt long (30 jours), durée d'un extrait vidéo (10 minutes, de 1 à 120) et durée de la veille entre deux extraits (1 minute, de 1 à 60), comportement au retour de la vidéo (0 reprendre, 1 vidéo suivante ; 0 par défaut) et durée du fondu audio (2 secondes, de 0 à 10). Ils sont stockés dans la table générique `reglage` (seules les valeurs modifiées) et inclus dans la sauvegarde et la restauration.
 
 ### Statistiques d'un jeu
 

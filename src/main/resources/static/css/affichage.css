@@ -145,6 +145,7 @@ body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow
 .resultat-gagnant { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; min-width: 0; }
 .resultat-gagnant .avatar { width: 1.6rem; height: 1.6rem; border-width: .1rem; flex: 0 0 auto; }
 .veille-rotation .galerie-affichage { padding-right: 1.5rem; }
+.veille-rotation.stats-seules .galerie-affichage { padding-right: calc(min(8rem, 20vw) + 2.5rem); }
 
 @media (orientation: portrait) {
     .rotation:has(> [data-vue="jeu"]:not([hidden])), .rotation:has(> [data-vue="global"]:not([hidden])) {
@@ -163,6 +164,7 @@ body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow
     .historique-affichage[data-vue="jeu"] .rang-titre span { font-size: .75rem; overflow-wrap: normal; }
     .historique-affichage[data-vue="jeu"] .rang-joueurs .avatar { width: 2.2rem; height: 2.2rem; }
     .galerie-affichage { padding: .75rem; }
+    .veille-rotation.stats-seules .galerie-affichage { padding: calc(min(8rem, 20vw) * 1.4 + 1.5rem) .75rem .75rem; }
     .rotation .galerie-affichage { height: auto; min-height: 0; }
     .galerie-affichage h1 { font-size: 1.4rem; }
     .galerie-resultats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }

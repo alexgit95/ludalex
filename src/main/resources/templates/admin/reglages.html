@@ -10,7 +10,11 @@
         <div th:each="ligne : ${lignes}">
             <label>
                 <span th:text="${ligne.libelle}">Libellé</span>
-                <input type="number" inputmode="numeric" required
+                <select th:if="${ligne.nom == 'VIDEO_REPRISE_SUIVANTE'}" th:name="${ligne.nom}">
+                    <option value="0" th:selected="${ligne.valeur == '0'}">Reprendre la vidéo à sa position</option>
+                    <option value="1" th:selected="${ligne.valeur == '1'}">Passer à la vidéo suivante</option>
+                </select>
+                <input th:unless="${ligne.nom == 'VIDEO_REPRISE_SUIVANTE'}" type="number" inputmode="numeric" required
                        th:name="${ligne.nom}" th:value="${ligne.valeur}" th:min="${ligne.min}" th:max="${ligne.max}">
             </label>
             <p class="aide">Par défaut : <span th:text="${ligne.defaut}">6</span>

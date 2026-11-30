@@ -17,6 +17,11 @@ public class LecturePlaylistService {
         this.entrees = entrees;
     }
 
+    /** Vrai si une playlist active contient au moins une vidéo. */
+    public boolean videosDisponibles() {
+        return !entrees.premiereActive(PageRequest.of(0, 1)).isEmpty();
+    }
+
     public Optional<VideoSuivante> prochaine(Long apres) {
         List<EntreePlaylist> resultat = List.of();
         if (apres != null) {

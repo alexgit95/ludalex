@@ -2,6 +2,17 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [13.2.0] - 2026-11-30
+
+### Added
+- Veille sans images pendant la diffusion vidéo : si une playlist active contient une vidéo (`LecturePlaylistService.videosDisponibles`, `EtatAffichage.videosActives`), la pause entre deux extraits n'affiche que la galerie des dernières parties et le QR de lancement permanent (`affichage.js`, classe `stats-seules`) ; repli sur le diaporama si aucune vidéo n'est lisible (`data-repli-images`).
+- Réglages `VIDEO_REPRISE_SUIVANTE` (0 reprendre, 1 vidéo suivante ; 0 par défaut) appliqué au retour après la veille ou une partie, et `VIDEO_FONDU_SECONDES` (2, de 0 à 10).
+- La barre d'espace passe à la vidéo suivante pendant la lecture vidéo de l'écran Affichage.
+- Fondu audio d'ouverture et de fermeture (vidéos locales et YouTube) : fin d'extrait, fin de vidéo et début de partie (remplacement HTMX différé de la durée du fondu).
+
+### Changed
+- La signature de veille et les attributs `data-` de `#veille-rotation` intègrent l'indicateur vidéo et les nouveaux réglages (application à chaud). Cache PWA `ludalex-statique-13.2.0`.
+
 ## [13.1.0] - 2026-11-30
 
 ### Added

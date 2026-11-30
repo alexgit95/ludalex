@@ -39,5 +39,18 @@ class LecturePlaylistServiceTest {
     void retourneVideSansVideoActive() {
         playlists.save(new Playlist("Vide", true, 0));
         assertThat(lecture.prochaine(null)).isEmpty();
+        assertThat(lecture.videosDisponibles()).isFalse();
+    }
+
+    @Test
+    void detecteUneVideoDansUnePlaylistActiveSeulement() {
+        Playlist inactive = playlists.save(new Playlist("Inactive", false, 0));
+        Video locale = videos.save(new Video("Locale", Video.Type.LOCALE, "video.mp4"));
+        entrees.save(new EntreePlaylist(inactive, locale, 0));
+        assertThat(lecture.videosDisponibles()).isFalse();
+
+        Playlist active = playlists.save(new Playlist("Active", true, 1));
+        entrees.save(new EntreePlaylist(active, locale, 0));
+        assertThat(lecture.videosDisponibles()).isTrue();
     }
 }

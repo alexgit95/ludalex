@@ -21,6 +21,7 @@ import com.alexgit95.ludalex.parties.PartieRepository;
 import com.alexgit95.ludalex.parties.PartieService;
 import com.alexgit95.ludalex.parties.ResultatCooperatif;
 import com.alexgit95.ludalex.reglages.ReglageCle;
+import com.alexgit95.ludalex.videos.LecturePlaylistService;
 import com.alexgit95.ludalex.reglages.ReglagesService;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.VuePartie;
@@ -38,12 +39,13 @@ public class AffichageService {
     private final DiaporamaImages diaporama;
     private final AffichageProperties proprietes;
     private final ReglagesService reglages;
+    private final LecturePlaylistService lecture;
     private final Clock horloge;
     private final AtomicLong generation = new AtomicLong();
 
     public AffichageService(PartieEnCoursService enCours, PartieService parties, PartieRepository repertoire,
             QrFinPartie qr, CodeQr codeQr, DiaporamaImages diaporama, AffichageProperties proprietes,
-            ReglagesService reglages, Clock horloge) {
+            ReglagesService reglages, LecturePlaylistService lecture, Clock horloge) {
         this.enCours = enCours;
         this.parties = parties;
         this.repertoire = repertoire;
@@ -52,6 +54,7 @@ public class AffichageService {
         this.diaporama = diaporama;
         this.proprietes = proprietes;
         this.reglages = reglages;
+        this.lecture = lecture;
         this.horloge = horloge;
     }
 
@@ -71,8 +74,13 @@ public class AffichageService {
         }
         int extrait = reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES);
         int veille = reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES);
+        boolean suivante = reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE) == 1;
+        int fondu = reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES);
+        boolean videos = lecture.videosDisponibles();
         return new EtatAffichage(EtatAffichage.Type.VEILLE, null, null, List.of(), false, diaporama.urls(),
-            "VEILLE:" + generation.get() + ":" + extrait + ":" + veille, extrait, veille);
+                "VEILLE:" + generation.get() + ":" + extrait + ":" + veille + ":" + videos + ":" + suivante + ":"
+                        + fondu,
+                extrait, veille, videos, suivante, fondu);
     }
 
     private EtatAffichage etatPartieActive(VuePartie vue, String origine, boolean nouveauToken) {
