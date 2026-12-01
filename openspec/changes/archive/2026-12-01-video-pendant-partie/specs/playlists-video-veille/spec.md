@@ -98,8 +98,12 @@ Le système SHALL suspendre immédiatement la vidéo et son son lorsqu'une parti
 - **WHEN** la partie se termine pendant la lecture d'une vidéo
 - **THEN** la vidéo s'arrête, l'écran de victoire s'affiche, puis la veille reprend la lecture selon le réglage de reprise
 
-#### Scenario: Fragment remplacé
-- **WHEN** l'état change et que HTMX remplace le fragment d'affichage
+#### Scenario: Fragment remplacé en veille
+- **WHEN** l'état de veille change et que HTMX remplace le fragment d'affichage
+- **THEN** la vidéo reprend à sa position connue sans réinitialiser indûment le créneau de lecture
+
+#### Scenario: Fragment remplacé pendant une partie
+- **WHEN** l'état de la partie change et que HTMX remplace le fragment d'affichage
 - **THEN** la vidéo reprend à sa position connue sans réinitialiser indûment le créneau de lecture
 
 #### Scenario: Rechargement complet
