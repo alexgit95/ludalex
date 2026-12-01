@@ -181,6 +181,50 @@ class AffichageServiceTest {
     }
 
     @Test
+    void exposeLesParametresDeLaVideoPendantUnePartie() {
+        Partie partie = partie(5L, StatutPartie.EN_COURS);
+        when(enCours.active()).thenReturn(Optional.of(vue(partie, null, joueur(1, "Anne"))));
+        when(qr.obtenir(partie)).thenReturn("CLAIR");
+        when(lecture.videosDisponibles()).thenReturn(true);
+        when(reglages.valeur(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES)).thenReturn(12);
+        when(reglages.valeur(ReglageCle.PARTIE_INTERMEDE_TOURS)).thenReturn(3);
+        when(reglages.valeur(ReglageCle.PARTIE_SON_ACTIF)).thenReturn(1);
+        when(reglages.valeur(ReglageCle.PARTIE_QR_TAILLE_POURCENT)).thenReturn(22);
+        when(reglages.valeur(ReglageCle.PARTIE_QR_VISIBLE_SECONDES)).thenReturn(7);
+        when(reglages.valeur(ReglageCle.PARTIE_QR_CACHE_SECONDES)).thenReturn(0);
+
+        EtatAffichage etat = service.etat(ORIGINE, false);
+
+        assertThat(etat.videosActives()).isTrue();
+        assertThat(etat.repriseSuivante()).isFalse();
+        assertThat(etat.fonduSecondes()).isEqualTo(2);
+        assertThat(etat.partie()).isEqualTo(new EtatAffichage.ParametresPartie(12, 3, true, 22, 7, 0));
+    }
+
+    @Test
+    void laSignatureDePartieChangeQuandUnReglageDePartieOuLesVideosChangent() {
+        Partie partie = partie(5L, StatutPartie.EN_COURS);
+        when(enCours.active()).thenReturn(Optional.of(vue(partie, null, joueur(1, "Anne"))));
+        when(qr.obtenir(partie)).thenReturn("CLAIR");
+        String base = service.etat(ORIGINE, false).signature();
+
+        when(reglages.valeur(ReglageCle.PARTIE_INTERMEDE_TOURS)).thenReturn(4);
+        String tours = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.PARTIE_SON_ACTIF)).thenReturn(1);
+        String son = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.PARTIE_QR_TAILLE_POURCENT)).thenReturn(30);
+        String taille = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.PARTIE_QR_CACHE_SECONDES)).thenReturn(9);
+        String cache = service.etat(ORIGINE, false).signature();
+        when(lecture.videosDisponibles()).thenReturn(true);
+        String videos = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).thenReturn(0);
+        String fondu = service.etat(ORIGINE, false).signature();
+
+        assertThat(java.util.Set.of(base, tours, son, taille, cache, videos, fondu)).hasSize(7);
+    }
+
+    @Test
     void regenereLeTokenALOuvertureDeLaPage() {
         Partie partie = partie(5L, StatutPartie.EN_COURS);
         when(enCours.active()).thenReturn(Optional.of(vue(partie, null, joueur(1, "Anne"))));

@@ -39,6 +39,17 @@ body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow
              color: var(--encre); padding: .5rem; border: 2px solid var(--or); border-radius: .5rem; text-align: center; }
 .qr-code svg { width: 100%; height: auto; display: block; }
 .qr p { margin: .3rem 0 0; font-size: .75rem; font-weight: 600; }
+
+/* QR de fin de partie en surimpression de la vidéo : côté réglé par --taille-qr (vmin), clignotant via .qr-cache */
+.rotation.qr-compact .qr-commun { position: fixed !important; z-index: 200; top: auto !important; left: auto !important;
+    right: 1.5vmin !important; bottom: 1.5vmin !important; width: var(--taille-qr, 20vmin) !important; max-width: none;
+    margin: 0 !important; box-sizing: border-box; padding: calc(var(--taille-qr, 20vmin) * .06); background: var(--surface);
+    border: 0; border-radius: .3rem; opacity: 1; visibility: visible; transition: opacity .4s ease, visibility 0s; }
+.rotation.qr-compact .qr-commun p { display: none; }
+.rotation.qr-compact.qr-cache .qr-commun { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
+@media (prefers-reduced-motion: reduce) {
+    .rotation.qr-compact .qr-commun, .rotation.qr-compact.qr-cache .qr-commun { transition: none; }
+}
 .combat { grid-row: 2; grid-column: 1 / -1; min-height: 0; display: flex; flex-wrap: wrap; align-items: center;
           justify-content: center; align-content: center; gap: 2vh 3vw; }
 .groupe { display: flex; flex-direction: column; align-items: center; gap: 1.5vh; }

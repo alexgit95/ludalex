@@ -2,6 +2,19 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [13.3.0] - 2026-12-01
+
+### Added
+- Diffusion vidéo pendant une partie en cours : extrait vidéo, puis intermède de N tours complets de la rotation de partie (confrontation, historique du jeu, historique global), puis reprise. La vidéo courante et sa position sont partagées avec la veille ; les durées de phase sont propres au contexte (`affichage-videos.js` : contexte `veille`/`partie`, `RotationVideo.recommencerPhase`). Au démarrage d'une partie, fondu audio puis intermède immédiat ; pause et fin de partie interrompent la vidéo avec fondu.
+- Réglages `PARTIE_VIDEO_EXTRAIT_MINUTES` (10, de 1 à 120), `PARTIE_INTERMEDE_TOURS` (2, de 1 à 10), `PARTIE_SON_ACTIF` (booléen, désactivé), `PARTIE_QR_TAILLE_POURCENT` (20, de 10 à 60), `PARTIE_QR_VISIBLE_SECONDES` (5, de 1 à 60) et `PARTIE_QR_CACHE_SECONDES` (15, de 0 à 300) ; ils sont exposés dans `EtatAffichage.ParametresPartie`, la signature `EN_COURS` et les `data-*` de `#rotation`, et s'appliquent à chaud.
+- Petit QR de fin de partie en surimpression de la vidéo (même lien et même token que la rotation), clignotant, de taille réglable en `vmin` (`--taille-qr`, classes `qr-compact`/`qr-cache`).
+- Lecture muette des vidéos pendant une partie sauf réglage de son activé ; la barre d'espace passe à la vidéo suivante aussi pendant la vidéo d'une partie.
+- Administration des réglages : thèmes (Statistiques, Veille vidéo, Partie en cours), explication, unité, défaut et bornes pour chaque réglage, cases à cocher pour les réglages à deux états (`ReglageCle` : groupe, description, unité, booléen).
+
+### Changed
+- La rotation de partie n'affiche plus d'images du diaporama tant qu'une vidéo est lisible (repli sur les images sinon) ; elle repart de la confrontation à chaque intermède.
+- Le réglage `VIDEO_REPRISE_SUIVANTE` est présenté comme une case à cocher (valeur stockée inchangée : 0 ou 1). Cache PWA `ludalex-statique-13.3.0`.
+
 ## [13.2.0] - 2026-11-30
 
 ### Added

@@ -175,6 +175,19 @@ class AffichageControllerTest {
     }
 
     @Test
+    void exposeLesReglagesDeLaVideoPendantUnePartieSurLaRotation() throws Exception {
+        lancer(jeu("Carcassonne", false), joueur("Anne"));
+
+        String html = page();
+
+        assertThat(html).contains("id=\"rotation\"").contains("--taille-qr:20vmin")
+                .contains("data-extrait-minutes=\"10\"").contains("data-intermede-tours=\"2\"")
+                .contains("data-son=\"false\"").contains("data-qr-visible=\"5\"").contains("data-qr-cache=\"15\"")
+                .contains("data-videos=\"false\"").contains("data-reprise-suivante=\"false\"")
+                .contains("data-fondu-secondes=\"2\"");
+    }
+
+    @Test
     void neRecalculeNiHistoriqueNiQrQuandLaVeilleEstInchangee() {
         AffichageService affichage = org.mockito.Mockito.mock(AffichageService.class);
         OriginePublique origine = org.mockito.Mockito.mock(OriginePublique.class);

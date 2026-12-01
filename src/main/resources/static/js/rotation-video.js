@@ -37,6 +37,16 @@
         this.depuis = null;
     };
 
+    // Repart de zéro dans la phase courante (nouvel intermède de partie)
+    RotationVideo.prototype.recommencerPhase = function () {
+        this.depuis = null;
+        if (this.phase === 'video') {
+            this.resteVideo = this.dureeVideo;
+        } else {
+            this.resteVeille = this.dureeVeille;
+        }
+    };
+
     RotationVideo.prototype.changerPhase = function () {
         this.depuis = null;
         if (this.phase === 'video') {

@@ -5,6 +5,7 @@
     var zoneCourante = null;
     var changerOrientation = null;
     var actualiserVeille = null;
+    var redemarrerRotation = null;
 
     // Session Cloudflare expirée ou réseau coupé : on recharge la page entière pour que Cloudflare redemande la connexion
     document.addEventListener('htmx:afterRequest', function (evenement) {
@@ -30,6 +31,7 @@
         }
         changerOrientation = null;
         actualiserVeille = null;
+        redemarrerRotation = null;
         var conteneur = document.getElementById('diaporama');
         if (!conteneur) {
             return;
@@ -45,13 +47,7 @@
         var racine = rotation || veille;
         var vues = racine ? Array.from(racine.querySelectorAll('[data-vue]')) : [];
         var qrLancement = veille ? veille.querySelector('.qr-lancement') : null;
-        var ordre = rotation ? ['combat', 'image'] : [];
-        if (rotation && rotation.querySelector('[data-vue="jeu"]')) {
-            ordre.push('jeu', 'image');
-        }
-        if (rotation && rotation.querySelector('[data-vue="global"]')) {
-            ordre.push('global', 'image');
-        }
+        var ordre = [];
         var position = 0;
         var imagesAffichees = 1;
         var imagesDepuisGalerie = 1;
@@ -59,7 +55,36 @@
         var vueVeille = 'image';
 
         function sansImages() {
-            return !!veille && veille.dataset.videos === 'true' && veille.dataset.repliImages !== 'true';
+            return !!racine && racine.dataset.videos === 'true' && racine.dataset.repliImages !== 'true';
+        }
+
+        // Rotation de partie : une image du diaporama entre chaque vue, sauf quand une vidéo est lisible
+        function construireOrdre() {
+            var liste = [];
+            ['combat', 'jeu', 'global'].forEach(function (nom) {
+                if (nom === 'combat' || rotation.querySelector('[data-vue="' + nom + '"]')) {
+                    liste.push(nom);
+                    if (!sansImages()) {
+                        liste.push('image');
+                    }
+                }
+            });
+            return liste;
+        }
+        if (rotation) {
+            ordre = construireOrdre();
+        }
+
+        function actualiserRotation() {
+            var courante = ordre[position];
+            ordre = construireOrdre();
+            var index = ordre.indexOf(courante);
+            if (index >= 0) {
+                position = index;
+            } else {
+                position = Math.min(position, ordre.length - 1);
+                afficherVue(ordre[position]);
+            }
         }
 
         // Veille entre deux extraits vidéo : statistiques et QR de lancement permanent, sans image
@@ -81,6 +106,10 @@
         }
 
         function actualiserMode() {
+            if (rotation) {
+                actualiserRotation();
+                return;
+            }
             if (!veille) {
                 return;
             }
@@ -157,7 +186,7 @@
             actualiserMode();
         }
         actualiserVeille = actualiserMode;
-        minuteur = setInterval(function () {
+        function avancer() {
             if (veille) {
                 actualiserMode();
                 if (sansImages()) {
@@ -185,7 +214,25 @@
                     qrLancement.hidden = imagesAffichees % 2 === 0;
                 }
             }
-        }, 10000);
+        }
+
+        function demarrerMinuteur() {
+            if (minuteur !== null) {
+                clearInterval(minuteur);
+            }
+            minuteur = setInterval(avancer, 10000);
+        }
+        demarrerMinuteur();
+
+        // Début d'un intermède de partie : la rotation repart de la confrontation, au rythme des tours comptés
+        redemarrerRotation = function () {
+            if (!rotation) {
+                return;
+            }
+            position = 0;
+            afficherVue(ordre[0]);
+            demarrerMinuteur();
+        };
     }
 
     document.addEventListener('DOMContentLoaded', demarrerAffichage);
@@ -193,6 +240,11 @@
     document.addEventListener('ludalex:veille-modifiee', function () {
         if (actualiserVeille) {
             actualiserVeille();
+        }
+    });
+    document.addEventListener('ludalex:intermede', function () {
+        if (redemarrerRotation) {
+            redemarrerRotation();
         }
     });
     window.matchMedia('(orientation: portrait)').addEventListener('change', function () {

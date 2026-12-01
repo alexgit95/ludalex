@@ -9,11 +9,37 @@ import com.alexgit95.ludalex.reglages.ReglageCle;
 /**
  * État de l'écran. {@code signature} change dès que l'affichage doit changer : l'écran ne remplace son contenu
  * que dans ce cas (sans quoi le diaporama redémarrerait à chaque interrogation). Les durées du cycle vidéo
- * ne sont significatives qu'en veille.
+ * ne sont significatives qu'en veille ; {@code partie} porte les paramètres de la vidéo pendant une partie en cours.
  */
 public record EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
         List<String> images, String signature, int extraitMinutes, int veilleMinutes, boolean videosActives,
-        boolean repriseSuivante, int fonduSecondes) {
+        boolean repriseSuivante, int fonduSecondes, ParametresPartie partie) {
+
+    /** Réglages de la diffusion vidéo pendant une partie en cours. */
+    public record ParametresPartie(int extraitMinutes, int intermedeTours, boolean son, int qrTaillePourcent,
+            int qrVisibleSecondes, int qrCacheSecondes) {
+
+        /** Valeurs par défaut des réglages, pour les états construits sans paramètres explicites. */
+        public static ParametresPartie defauts() {
+            return new ParametresPartie(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES.defaut(),
+                    ReglageCle.PARTIE_INTERMEDE_TOURS.defaut(), ReglageCle.PARTIE_SON_ACTIF.defaut() == 1,
+                    ReglageCle.PARTIE_QR_TAILLE_POURCENT.defaut(), ReglageCle.PARTIE_QR_VISIBLE_SECONDES.defaut(),
+                    ReglageCle.PARTIE_QR_CACHE_SECONDES.defaut());
+        }
+
+        /** Fragment de signature : tout changement doit remplacer l'écran ouvert. */
+        public String signature() {
+            return extraitMinutes + ":" + intermedeTours + ":" + son + ":" + qrTaillePourcent + ":"
+                    + qrVisibleSecondes + ":" + qrCacheSecondes;
+        }
+    }
+
+    public EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
+            List<String> images, String signature, int extraitMinutes, int veilleMinutes, boolean videosActives,
+            boolean repriseSuivante, int fonduSecondes) {
+        this(type, vue, qrSvg, vainqueurs, defaite, images, signature, extraitMinutes, veilleMinutes, videosActives,
+                repriseSuivante, fonduSecondes, ParametresPartie.defauts());
+    }
 
     public EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
             List<String> images, String signature, int extraitMinutes, int veilleMinutes) {

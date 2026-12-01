@@ -6,7 +6,7 @@ Les spécifications détaillées sont dans le dossier `openspec/` ; le plan des 
 
 ## État d'avancement
 
-Version courante : **13.2.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
+Version courante : **13.3.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
 
 ## Playlists vidéo
 
@@ -18,9 +18,13 @@ En veille, les playlists actives sont jouées dans l'ordre : des extraits de lec
 
 **Retour de la vidéo.** Le réglage *Retour de la vidéo* (**Admin > Réglages**) choisit, après la pause de veille ou après une partie, entre reprendre la vidéo à sa position (défaut) et passer à la vidéo suivante de la playlist depuis son début.
 
-**Barre d'espace.** Sur l'écran Affichage, pendant la lecture d'une vidéo, la barre d'espace passe à la vidéo suivante ; elle est sans effet pendant une partie ou la pause de veille. Si le focus est dans le lecteur YouTube, la touche peut être captée par YouTube (le focus est rendu automatiquement au document quand c'est possible).
+**Barre d'espace.** Sur l'écran Affichage, pendant la lecture d'une vidéo (en veille comme pendant une partie), la barre d'espace passe à la vidéo suivante ; elle est sans effet pendant l'intermède de partie, la pause, la victoire ou la pause de veille. Si le focus est dans le lecteur YouTube, la touche peut être captée par YouTube (le focus est rendu automatiquement au document quand c'est possible).
 
-**Fondu audio.** Le volume monte à l'ouverture de chaque vidéo (locale ou YouTube) et descend avant chaque coupure : fin d'extrait, fin de la vidéo et début d'une partie (le remplacement de l'écran est alors retardé de la durée du fondu). La durée se règle dans **Admin > Réglages** (2 s par défaut, de 0 à 10 ; 0 désactive). Limites : sur iOS/Safari le volume n'est pas modifiable (pas de fondu) et le fondu n'est pas garanti sur les publicités YouTube.
+**Fondu audio.** Le volume monte à l'ouverture de chaque vidéo (locale ou YouTube) et descend avant chaque coupure : fin d'extrait, fin de la vidéo, début, pause ou fin d'une partie (le remplacement de l'écran est alors retardé de la durée du fondu). La durée se règle dans **Admin > Réglages** (2 s par défaut, de 0 à 10 ; 0 désactive). Limites : sur iOS/Safari le volume n'est pas modifiable (pas de fondu) et le fondu n'est pas garanti sur les publicités YouTube.
+
+**Vidéo pendant une partie.** Pendant une partie en cours, les playlists actives sont aussi diffusées : un extrait vidéo (10 minutes par défaut), puis un intermède de N tours complets de la rotation de partie (confrontation, historique du jeu, historique global, 10 secondes par vue ; 2 tours par défaut), puis la vidéo reprend. Au démarrage d'une partie pendant une vidéo, le son décroît puis l'intermède commence immédiatement par la confrontation ; la pause et la fin de partie interrompent la vidéo avec fondu. La vidéo courante et sa position sont partagées avec la veille (réglage *Au retour de la vidéo* : reprendre ou vidéo suivante). Tant qu'une vidéo est lisible, la rotation de partie n'affiche plus d'images du diaporama. Les vidéos sont muettes pendant une partie sauf si *Son des vidéos pendant une partie* est coché.
+
+**QR de fin de partie sur la vidéo.** Pendant la vidéo, un petit QR de fin de partie (le même lien que celui de la rotation, sans nouveau token) est superposé en bas à droite sur fond blanc ; il clignote : visible 5 secondes, caché 15 secondes (réglables ; une durée cachée de 0 le laisse permanent). Sa taille se règle en pourcentage de la plus petite dimension de l'écran (20 par défaut) : environ 22 sur une tablette de 10 pouces scannée à 10 cm, environ 16 sur une télévision de 40 pouces scannée de 50 cm à 1 m. À ajuster après un essai sur l'écran réel.
 
 La page **Ajouter une vidéo locale** conserve l'IP privée et le port locaux et génère une commande `curl.exe` avec un jeton à usage unique valable cinq minutes pour démarrer l'envoi. Remplacer `CHEMIN_DU_FICHIER` par le chemin local du fichier, puis lancer la commande. MP4 et WebM sont acceptés sans analyse du contenu ; la taille maximale par défaut est de 4 Gio. L'adresse locale et les vidéos ne figurent pas dans le ZIP.
 
@@ -124,7 +128,13 @@ Vue globale en chiffres et diagrammes (barres, anneaux, calendrier de chaleur, c
 
 ### Réglages (Admin > Réglages, `/admin/reglages`)
 
-Seuils des statistiques et durées de la veille vidéo, modifiables et rétablissables : jeu dormant (6 mois sans partie), nombre minimal de parties aux classements (5), prêt long (30 jours), durée d'un extrait vidéo (10 minutes, de 1 à 120) et durée de la veille entre deux extraits (1 minute, de 1 à 60), comportement au retour de la vidéo (0 reprendre, 1 vidéo suivante ; 0 par défaut) et durée du fondu audio (2 secondes, de 0 à 10). Ils sont stockés dans la table générique `reglage` (seules les valeurs modifiées) et inclus dans la sauvegarde et la restauration.
+La page **Admin > Réglages** regroupe les réglages par thème (Statistiques, Veille vidéo, Partie en cours) avec, pour chacun, une explication de son effet, son unité, sa valeur par défaut et ses bornes ; un réglage à deux états est une case à cocher. Tous sont modifiables et rétablissables :
+
+- **Statistiques** : jeu dormant (6 mois sans partie), nombre minimal de parties aux classements (5), prêt long (30 jours).
+- **Veille vidéo** : durée d'un extrait (10 minutes, de 1 à 120), durée de la veille entre deux extraits (1 minute, de 1 à 60), au retour de la vidéo passer à la suivante (décoché : reprendre à la position) et durée du fondu audio (2 secondes, de 0 à 10) ; ces deux derniers s'appliquent aussi pendant une partie.
+- **Partie en cours** : durée d'un extrait (10 minutes, de 1 à 120), intermède (2 tours, de 1 à 10), son des vidéos (désactivé), taille du QR en surimpression (20 %, de 10 à 60), QR visible (5 secondes, de 1 à 60) et QR caché (15 secondes, de 0 à 300).
+
+Ils sont stockés dans la table générique `reglage` (seules les valeurs modifiées) et inclus dans la sauvegarde et la restauration.
 
 ### Statistiques d'un jeu
 

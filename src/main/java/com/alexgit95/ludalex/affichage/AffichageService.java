@@ -92,8 +92,20 @@ public class AffichageService {
         }
         String clair = nouveauToken ? qr.regenerer(partie) : qr.obtenir(partie);
         String svg = codeQr.svg(origine + "/fin/" + clair);
+        boolean videos = lecture.videosDisponibles();
+        boolean suivante = reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE) == 1;
+        int fondu = reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES);
+        EtatAffichage.ParametresPartie parametres = new EtatAffichage.ParametresPartie(
+                reglages.valeur(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES),
+                reglages.valeur(ReglageCle.PARTIE_INTERMEDE_TOURS),
+                reglages.valeur(ReglageCle.PARTIE_SON_ACTIF) == 1,
+                reglages.valeur(ReglageCle.PARTIE_QR_TAILLE_POURCENT),
+                reglages.valeur(ReglageCle.PARTIE_QR_VISIBLE_SECONDES),
+                reglages.valeur(ReglageCle.PARTIE_QR_CACHE_SECONDES));
         return new EtatAffichage(EtatAffichage.Type.EN_COURS, vue, svg, List.of(), false, diaporama.urls(),
-                "EN_COURS:" + partie.getId() + ":" + Integer.toHexString(clair.hashCode()) + ":" + generation.get());
+                "EN_COURS:" + partie.getId() + ":" + Integer.toHexString(clair.hashCode()) + ":" + generation.get()
+                        + ":" + videos + ":" + suivante + ":" + fondu + ":" + parametres.signature(),
+                parametres.extraitMinutes(), 0, videos, suivante, fondu, parametres);
     }
 
     @EventListener(DonneesModifiees.class)

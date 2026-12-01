@@ -21,7 +21,17 @@ public class ReglagesAdminController {
     private static final String PAGE = "admin/reglages";
 
     /** Une ligne du formulaire ; {@code valeur} est la saisie à réafficher en cas d'erreur. */
-    public record LigneReglage(String nom, String libelle, String valeur, int defaut, int min, int max, String erreur) {
+    public record LigneReglage(String nom, String libelle, String description, String unite, boolean booleen,
+            String valeur, int defaut, int min, int max, String erreur) {
+
+        /** Vrai si la case d'un réglage booléen doit être cochée. */
+        public boolean coche() {
+            return "1".equals(valeur);
+        }
+    }
+
+    /** Un thème de réglages avec ses lignes. */
+    public record GroupeReglages(String titre, List<LigneReglage> lignes) {
     }
 
     private final ReglagesService service;
@@ -35,7 +45,7 @@ public class ReglagesAdminController {
         Map<ReglageCle, Integer> valeurs = service.tous();
         Map<ReglageCle, String> saisies = new EnumMap<>(ReglageCle.class);
         valeurs.forEach((cle, valeur) -> saisies.put(cle, Integer.toString(valeur)));
-        model.addAttribute("lignes", lignes(saisies, Map.of()));
+        model.addAttribute("groupes", groupes(saisies, Map.of()));
         return PAGE;
     }
 
@@ -44,12 +54,14 @@ public class ReglagesAdminController {
             RedirectAttributes redirection) {
         Map<ReglageCle, String> saisies = new EnumMap<>(ReglageCle.class);
         for (ReglageCle cle : ReglageCle.values()) {
-            saisies.put(cle, parametres.getOrDefault(cle.name(), ""));
+            String saisie = parametres.getOrDefault(cle.name(), "");
+            // Une case décochée n'envoie aucun paramètre
+            saisies.put(cle, cle.booleen() ? ("1".equals(saisie) || "on".equals(saisie) ? "1" : "0") : saisie);
         }
         try {
             service.enregistrer(saisies);
         } catch (ReglageInvalideException e) {
-            model.addAttribute("lignes", lignes(saisies, e.erreurs()));
+            model.addAttribute("groupes", groupes(saisies, e.erreurs()));
             return PAGE;
         }
         redirection.addFlashAttribute("message", "Réglages enregistrés");
@@ -63,12 +75,18 @@ public class ReglagesAdminController {
         return "redirect:/admin/reglages";
     }
 
-    private static List<LigneReglage> lignes(Map<ReglageCle, String> saisies, Map<ReglageCle, String> erreurs) {
-        List<LigneReglage> lignes = new ArrayList<>();
-        for (ReglageCle cle : ReglageCle.values()) {
-            lignes.add(new LigneReglage(cle.name(), cle.libelle(), saisies.get(cle), cle.defaut(), cle.min(),
-                    cle.max(), erreurs.get(cle)));
+    private static List<GroupeReglages> groupes(Map<ReglageCle, String> saisies, Map<ReglageCle, String> erreurs) {
+        List<GroupeReglages> groupes = new ArrayList<>();
+        for (ReglageCle.Groupe groupe : ReglageCle.Groupe.values()) {
+            List<LigneReglage> lignes = new ArrayList<>();
+            for (ReglageCle cle : ReglageCle.values()) {
+                if (cle.groupe() == groupe) {
+                    lignes.add(new LigneReglage(cle.name(), cle.libelle(), cle.description(), cle.unite(),
+                            cle.booleen(), saisies.get(cle), cle.defaut(), cle.min(), cle.max(), erreurs.get(cle)));
+                }
+            }
+            groupes.add(new GroupeReglages(groupe.titre(), lignes));
         }
-        return lignes;
+        return groupes;
     }
 }

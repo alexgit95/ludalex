@@ -6,21 +6,25 @@
     <p class="message" th:if="${message}" th:text="${message}">Réglages enregistrés</p>
 
     <form method="post" th:action="@{/admin/reglages}" class="formulaire">
-        <h2>Statistiques et veille vidéo</h2>
-        <div th:each="ligne : ${lignes}">
-            <label>
-                <span th:text="${ligne.libelle}">Libellé</span>
-                <select th:if="${ligne.nom == 'VIDEO_REPRISE_SUIVANTE'}" th:name="${ligne.nom}">
-                    <option value="0" th:selected="${ligne.valeur == '0'}">Reprendre la vidéo à sa position</option>
-                    <option value="1" th:selected="${ligne.valeur == '1'}">Passer à la vidéo suivante</option>
-                </select>
-                <input th:unless="${ligne.nom == 'VIDEO_REPRISE_SUIVANTE'}" type="number" inputmode="numeric" required
-                       th:name="${ligne.nom}" th:value="${ligne.valeur}" th:min="${ligne.min}" th:max="${ligne.max}">
-            </label>
-            <p class="aide">Par défaut : <span th:text="${ligne.defaut}">6</span>
-                (de <span th:text="${ligne.min}">1</span> à <span th:text="${ligne.max}">120</span>)</p>
-            <p class="erreur" th:if="${ligne.erreur != null}" th:text="${ligne.erreur}"></p>
-        </div>
+        <section th:each="groupe : ${groupes}">
+            <h2 th:text="${groupe.titre}">Thème</h2>
+            <div th:each="ligne : ${groupe.lignes}">
+                <label>
+                    <span th:text="${ligne.libelle}">Libellé</span>
+                    <input th:if="${ligne.booleen}" type="checkbox" value="1" th:name="${ligne.nom}"
+                           th:checked="${ligne.coche}">
+                    <input th:unless="${ligne.booleen}" type="number" inputmode="numeric" required
+                           th:name="${ligne.nom}" th:value="${ligne.valeur}" th:min="${ligne.min}" th:max="${ligne.max}">
+                    <span th:if="${!ligne.booleen and !#strings.isEmpty(ligne.unite)}" th:text="${ligne.unite}">unité</span>
+                </label>
+                <p class="aide" th:text="${ligne.description}">Explication</p>
+                <p class="aide" th:if="${ligne.booleen}">Par défaut : <span
+                        th:text="${ligne.defaut == 1 ? 'coché' : 'décoché'}">décoché</span></p>
+                <p class="aide" th:unless="${ligne.booleen}">Par défaut : <span th:text="${ligne.defaut}">6</span>
+                    (de <span th:text="${ligne.min}">1</span> à <span th:text="${ligne.max}">120</span>)</p>
+                <p class="erreur" th:if="${ligne.erreur != null}" th:text="${ligne.erreur}"></p>
+            </div>
+        </section>
         <p>
             <button type="submit">Enregistrer</button>
             <a th:href="@{/admin}">Retour</a>
@@ -28,14 +32,18 @@
     </form>
 
     <h2>Valeurs par défaut</h2>
-    <ul>
-        <li th:each="ligne : ${lignes}">
-            <form method="post" th:action="@{/admin/reglages/{cle}/retablir(cle=${ligne.nom})}">
-                <span th:text="${ligne.libelle}">Libellé</span>
-                <button type="submit">Rétablir (<span th:text="${ligne.defaut}">6</span>)</button>
-            </form>
-        </li>
-    </ul>
+    <section th:each="groupe : ${groupes}">
+        <h3 th:text="${groupe.titre}">Thème</h3>
+        <ul>
+            <li th:each="ligne : ${groupe.lignes}">
+                <form method="post" th:action="@{/admin/reglages/{cle}/retablir(cle=${ligne.nom})}">
+                    <span th:text="${ligne.libelle}">Libellé</span>
+                    <button type="submit">Rétablir (<span
+                            th:text="${ligne.booleen ? (ligne.defaut == 1 ? 'coché' : 'décoché') : ligne.defaut}">6</span>)</button>
+                </form>
+            </li>
+        </ul>
+    </section>
 </main>
 </body>
 </html>

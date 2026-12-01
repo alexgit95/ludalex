@@ -28,9 +28,113 @@
     var sortie = null;
     var retourApresPartie = false;
     var repli = false;
+    var contexteCourant;
+    var sonActif = false;
+    var qrActif = null;
+    var qrMinuteur = null;
+    var DUREE_VUE_MS = 10000;
 
-    function enVeille() {
-        return !suspendu && document.getElementById('veille-rotation') !== null;
+    // 'veille', 'partie' (rotation d'une partie en cours) ou null (pause, victoire, fragment en cours de remplacement)
+    function contexte() {
+        if (suspendu) {
+            return null;
+        }
+        if (document.getElementById('veille-rotation') !== null) {
+            return 'veille';
+        }
+        return document.getElementById('rotation') !== null ? 'partie' : null;
+    }
+
+    function racine() {
+        return document.getElementById('veille-rotation') || document.getElementById('rotation');
+    }
+
+    function muet() {
+        return contexte() === 'partie' && !sonActif;
+    }
+
+    function emettre(nom) {
+        if (typeof CustomEvent === 'function' && typeof document.dispatchEvent === 'function') {
+            document.dispatchEvent(new CustomEvent(nom));
+        }
+    }
+
+    // Vues d'un tour de la rotation de partie (hors diaporama, retiré quand une vidéo est lisible)
+    function compterVues(element) {
+        if (!element || typeof element.querySelectorAll !== 'function') {
+            return 1;
+        }
+        var total = 0;
+        Array.prototype.forEach.call(element.querySelectorAll('[data-vue]'), function (vue) {
+            if (vue.dataset.vue !== 'image') {
+                total += 1;
+            }
+        });
+        return Math.max(1, total);
+    }
+
+    function annulerQr() {
+        if (qrMinuteur !== null) {
+            clearTimeout(qrMinuteur);
+            qrMinuteur = null;
+        }
+    }
+
+    function retirerQr() {
+        annulerQr();
+        if (qrActif && qrActif.classList) {
+            qrActif.classList.remove('qr-compact');
+            qrActif.classList.remove('qr-cache');
+        }
+        qrActif = null;
+    }
+
+    // Petit QR de fin de partie sur la vidéo : visible puis caché, en boucle (caché = 0 : permanent)
+    function majQr() {
+        var element = document.getElementById('rotation');
+        var actif = element !== null && element.classList && contexte() === 'partie' && !zone.hidden;
+        if (!actif) {
+            retirerQr();
+            return;
+        }
+        if (qrActif === element) {
+            return;
+        }
+        retirerQr();
+        qrActif = element;
+        element.classList.add('qr-compact');
+        element.classList.remove('qr-cache');
+        var visible = parseInt(element.dataset.qrVisible, 10);
+        var cache = parseInt(element.dataset.qrCache, 10);
+        visible = (visible > 0 ? visible : 5) * 1000;
+        cache = (cache >= 0 ? cache : 15) * 1000;
+        if (cache === 0) {
+            return;
+        }
+        (function alterner(visibleMaintenant) {
+            qrMinuteur = setTimeout(function () {
+                if (visibleMaintenant) {
+                    element.classList.add('qr-cache');
+                } else {
+                    element.classList.remove('qr-cache');
+                }
+                alterner(!visibleMaintenant);
+            }, visibleMaintenant ? visible : cache);
+        })(true);
+    }
+
+    function afficherZone() {
+        zone.hidden = false;
+        majQr();
+    }
+
+    function masquerZone() {
+        zone.hidden = true;
+        majQr();
+    }
+
+    function enDiffusion() {
+        return contexte() !== null;
     }
 
     function fixerVolume(valeur) {
@@ -138,11 +242,11 @@
     // Repli sur les images de veille quand aucune vid\u00e9o n'est lisible, signal\u00e9 \u00e0 affichage.js
     function signalerRepli(valeur) {
         repli = valeur;
-        var veille = document.getElementById('veille-rotation');
-        if (!veille || !veille.dataset || (veille.dataset.repliImages === 'true') === valeur) {
+        var element = racine();
+        if (!element || !element.dataset || (element.dataset.repliImages === 'true') === valeur) {
             return;
         }
-        veille.dataset.repliImages = valeur ? 'true' : 'false';
+        element.dataset.repliImages = valeur ? 'true' : 'false';
         if (typeof CustomEvent === 'function' && typeof document.dispatchEvent === 'function') {
             document.dispatchEvent(new CustomEvent('ludalex:veille-modifiee'));
         }
@@ -176,7 +280,7 @@
     }
 
     function lancerCompte() {
-        if (!enVeille() || cycle.phase !== 'video' || !actuelle) {
+        if (!enDiffusion() || cycle.phase !== 'video' || !actuelle) {
             return;
         }
         annulerVerification();
@@ -210,23 +314,26 @@
         annulerVerification();
         arreterCompte();
         pauseLecteur();
-        zone.hidden = true;
+        masquerZone();
     }
 
     function passerEnVeille() {
-        if (!enVeille() || cycle.phase !== 'video') {
+        if (!enDiffusion() || cycle.phase !== 'video') {
             return;
         }
         arreterCompte();
         pauseLecteur();
         cycle.changerPhase();
-        zone.hidden = true;
+        masquerZone();
         lancerVeille();
     }
 
     function lancerVeille() {
-        if (!enVeille() || cycle.phase !== 'veille') {
+        if (!enDiffusion() || cycle.phase !== 'veille') {
             return;
+        }
+        if (contexte() === 'partie') {
+            emettre('ludalex:intermede');
         }
         cycle.demarrer(performance.now());
         annulerMinuteur();
@@ -243,26 +350,26 @@
     }
 
     function afficherLecteur() {
-        zone.hidden = false;
+        afficherZone();
         demarrer.hidden = true;
         local.hidden = !actuelle || actuelle.type !== 'LOCALE';
         conteneurYoutube.hidden = !actuelle || actuelle.type !== 'YOUTUBE';
     }
 
     function demanderDemarrage() {
-        if (!enVeille() || cycle.phase !== 'video') {
+        if (!enDiffusion() || cycle.phase !== 'video') {
             return;
         }
         arreterCompte();
         annulerVerification();
-        zone.hidden = false;
+        afficherZone();
         local.hidden = true;
         conteneurYoutube.hidden = true;
         demarrer.hidden = false;
     }
 
     function jouer() {
-        if (!actuelle || !enVeille() || cycle.phase !== 'video') {
+        if (!actuelle || !enDiffusion() || cycle.phase !== 'video') {
             return;
         }
         afficherLecteur();
@@ -272,11 +379,11 @@
         if (actuelle.type === 'LOCALE') {
             var videoDemandee = actuelle;
             fixerVolume(fonduMs > 0 ? 0 : 1);
-            local.muted = false;
+            local.muted = muet();
             var promesse = local.play();
             if (promesse && typeof promesse.catch === 'function') {
                 promesse.catch(function (erreur) {
-                        if (actuelle !== videoDemandee || !enVeille() || cycle.phase !== 'video'
+                        if (actuelle !== videoDemandee || !enDiffusion() || cycle.phase !== 'video'
                             || erreur.name === 'AbortError') {
                         return;
                     }
@@ -289,7 +396,11 @@
             }
         } else if (youtubePret && lecteurYoutube && typeof lecteurYoutube.playVideo === 'function') {
             fixerVolume(fonduMs > 0 ? 0 : 1);
-            lecteurYoutube.unMute();
+            if (muet() && typeof lecteurYoutube.mute === 'function') {
+                lecteurYoutube.mute();
+            } else {
+                lecteurYoutube.unMute();
+            }
             lecteurYoutube.playVideo();
         }
     }
@@ -311,7 +422,7 @@
     }
 
     function suivant() {
-        if (!enVeille() || cycle.phase !== 'video' || recherche) {
+        if (!enDiffusion() || cycle.phase !== 'video' || recherche) {
             return;
         }
         var apres = actuelle ? actuelle.entreeId : curseur;
@@ -319,7 +430,7 @@
         actuelle = null;
         detruireLecteur();
         arreterCompte();
-        zone.hidden = true;
+        masquerZone();
         recherche = true;
         var demande = ++sequence;
         var url = '/affichage/video-suivante' + (apres === null ? '' : '?apres=' + encodeURIComponent(apres));
@@ -329,7 +440,7 @@
             }
             return reponse.status === 204 ? null : reponse.json();
         }).then(function (video) {
-            if (demande !== sequence || !enVeille()) {
+            if (demande !== sequence || !enDiffusion()) {
                 return;
             }
             recherche = false;
@@ -349,7 +460,7 @@
                 echec();
             }
         }).catch(function () {
-            if (demande === sequence && enVeille()) {
+            if (demande === sequence && enDiffusion()) {
                 recherche = false;
                 attente = setTimeout(suivant, 60000);
             }
@@ -357,7 +468,7 @@
     }
 
     function echec() {
-        if (!actuelle || !enVeille() || cycle.phase !== 'video') {
+        if (!actuelle || !enDiffusion() || cycle.phase !== 'video') {
             return;
         }
         erreurs.add(actuelle.entreeId);
@@ -431,7 +542,7 @@
                             return;
                         }
                         if (evenement.data === window.YT.PlayerState.PLAYING) {
-                            if (enVeille() && cycle.phase === 'video') {
+                            if (enDiffusion() && cycle.phase === 'video') {
                                 ouvrir();
                                 lancerCompte();
                                 suivreFinYoutube(identite);
@@ -443,7 +554,7 @@
                         } else if (cycle.phase === 'video') {
                             annulerSuiviYoutube();
                             arreterCompte();
-                            if (enVeille() && evenement.data === window.YT.PlayerState.BUFFERING) {
+                            if (enDiffusion() && evenement.data === window.YT.PlayerState.BUFFERING) {
                                 surveillerChargement();
                             }
                         }
@@ -467,19 +578,28 @@
         });
     }
 
+    // La phase 'veille' du cycle est l'intermède : la veille en minutes, ou N tours de la rotation d'une partie
     function appliquerDurees() {
-        var veille = document.getElementById('veille-rotation');
-        var donnees = veille && veille.dataset ? veille.dataset : {};
+        var element = racine();
+        var donnees = element && element.dataset ? element.dataset : {};
+        var enPartie = contexte() === 'partie';
         var extrait = parseInt(donnees.extraitMinutes, 10);
-        var pause = parseInt(donnees.veilleMinutes, 10);
-        if (extrait > 0 && pause > 0) {
-            cycle.configurer(extrait * 60000, pause * 60000);
+        var pause;
+        if (enPartie) {
+            var tours = parseInt(donnees.intermedeTours, 10);
+            pause = tours > 0 ? tours * compterVues(element) * DUREE_VUE_MS : 0;
+        } else {
+            pause = parseInt(donnees.veilleMinutes, 10) * 60000;
         }
+        if (extrait > 0 && pause > 0) {
+            cycle.configurer(extrait * 60000, pause);
+        }
+        sonActif = enPartie && donnees.son === 'true';
         var duree = parseInt(donnees.fonduSecondes, 10);
         if (duree >= 0) {
-            fonduMs = duree * 1000;
+            fonduMs = enPartie && !sonActif ? 0 : duree * 1000;
         }
-        if (veille) {
+        if (element) {
             repriseSuivante = donnees.repriseSuivante === 'true';
             if (repli) {
                 signalerRepli(true);
@@ -489,11 +609,24 @@
 
     function reprendre(retourVideo) {
         suspendu = false;
+        var precedent = contexteCourant;
+        var nouveau = contexte();
+        contexteCourant = nouveau;
         appliquerDurees();
-        if (!enVeille()) {
+        if (nouveau === null) {
             suspendre();
-        } else if (cycle.phase === 'veille') {
-            zone.hidden = true;
+            return;
+        }
+        // Partie qui démarre ou écran ouvert pendant une partie : intermède immédiat, qui commence par la confrontation
+        if (nouveau === 'partie' && precedent !== 'partie') {
+            if (cycle.phase === 'video' && (precedent === 'veille' || precedent === undefined)) {
+                cycle.changerPhase();
+            } else if (cycle.phase === 'veille') {
+                cycle.recommencerPhase();
+            }
+        }
+        if (cycle.phase === 'veille') {
+            masquerZone();
             lancerVeille();
         } else if (actuelle) {
             if (retourVideo === true && repriseSuivante) {
@@ -507,7 +640,7 @@
     }
 
     local.addEventListener('playing', function () {
-        if (enVeille() && actuelle && actuelle.type === 'LOCALE' && cycle.phase === 'video') {
+        if (enDiffusion() && actuelle && actuelle.type === 'LOCALE' && cycle.phase === 'video') {
             ouvrir();
             lancerCompte();
         } else {
@@ -515,7 +648,7 @@
         }
     });
     local.addEventListener('timeupdate', function () {
-        if (enVeille() && actuelle && actuelle.type === 'LOCALE' && cycle.phase === 'video') {
+        if (enDiffusion() && actuelle && actuelle.type === 'LOCALE' && cycle.phase === 'video') {
             surveillerFin(local.duration - local.currentTime);
         }
     });
@@ -546,7 +679,7 @@
         if ((evenement.code !== 'Space' && evenement.key !== ' ') || !demarrer.hidden) {
             return;
         }
-        if (!enVeille() || cycle.phase !== 'video' || zone.hidden) {
+        if (!enDiffusion() || cycle.phase !== 'video' || zone.hidden) {
             return;
         }
         evenement.preventDefault();
@@ -567,11 +700,18 @@
         });
     }
 
-    // Quand une partie interrompt la vidéo, le son décroît avant le remplacement du fragment
+    function contexteDe(reponse) {
+        if (reponse.indexOf('id="veille-rotation"') !== -1) {
+            return 'veille';
+        }
+        return reponse.indexOf('id="rotation"') !== -1 ? 'partie' : null;
+    }
+
+    // Quand le prochain écran change de contexte (partie, pause, victoire), le son décroît avant le remplacement du fragment
     function fondreAvantPartie(detail) {
         var reponse = detail.serverResponse || (detail.xhr && detail.xhr.responseText) || '';
-        if (fonduMs <= 0 || !enVeille() || cycle.phase !== 'video' || !actuelle || zone.hidden
-                || reponse.indexOf('id="veille-rotation"') !== -1) {
+        if (fonduMs <= 0 || !enDiffusion() || cycle.phase !== 'video' || !actuelle || zone.hidden
+                || contexteDe(reponse) === contexte()) {
             return false;
         }
         detail.shouldSwap = false;
@@ -595,7 +735,7 @@
                 return;
             }
             sortie = null;
-            retourApresPartie = document.getElementById('veille-rotation') === null;
+            retourApresPartie = contexte() === null;
             suspendu = true;
             suspendre();
         }
