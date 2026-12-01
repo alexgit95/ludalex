@@ -1,6 +1,7 @@
 package com.alexgit95.ludalex.statistiques;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.Clock;
@@ -37,6 +38,7 @@ import com.alexgit95.ludalex.statistiques.InstantaneStatistiques.Prets;
 import com.alexgit95.ludalex.statistiques.PeriodeStatistiques.Fenetre;
 import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository.CoutJeu;
 import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository.JourCompte;
+import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository.JoueurJeuResultat;
 import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository.NomCompte;
 import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository.TauxCooperatif;
 
@@ -88,6 +90,7 @@ public class StatistiquesGlobalesService {
 
         StatistiquesGlobalesRepository.Ludotheque ludotheque = depot.ludotheque();
         List<StatistiquesGlobalesRepository.JoueurResultat> joueurs = depot.joueurs(fenetre.debut(), fenetre.fin());
+        List<JoueurJeuResultat> resultatsParJeu = depot.joueursParJeu(fenetre.debut(), fenetre.fin());
         List<JourCompte> pretsParJour = depot.pretsParJour(fenetre.debut(), fenetre.fin());
         long pretsEnCours = depot.pretsEnCours();
 
@@ -98,7 +101,8 @@ public class StatistiquesGlobalesService {
         return new InstantaneStatistiques(periode, maintenant, kpis,
                 activite(periode, fenetre, partiesParJour, parties),
                 jeux(fenetre, aujourdhui, seuils),
-                joueurs(fenetre, joueurs, depot.joueursParType(fenetre.debut(), fenetre.fin()), seuils),
+                joueurs(fenetre, joueurs, depot.joueursParType(fenetre.debut(), fenetre.fin()), resultatsParJeu,
+                        seuils),
                 ludotheque(periode, fenetre, ludotheque),
                 prets(periode, fenetre, aujourdhui, pretsParJour, pretsEnCours, seuils));
     }
@@ -246,11 +250,13 @@ public class StatistiquesGlobalesService {
     // ---- Joueurs ----
 
     private Joueurs joueurs(Fenetre fenetre, List<StatistiquesGlobalesRepository.JoueurResultat> joueurs,
-            List<StatistiquesGlobalesRepository.JoueurResultatType> parType, Map<ReglageCle, Integer> seuils) {
+            List<StatistiquesGlobalesRepository.JoueurResultatType> parType, List<JoueurJeuResultat> resultatsParJeu,
+            Map<ReglageCle, Integer> seuils) {
         int minimum = seuils.get(ReglageCle.CLASSEMENT_PARTIES_MIN);
 
         List<Ligne> classement = classementTauxVictoire(parType, false, minimum);
         List<Ligne> classementCooperatif = classementTauxVictoire(parType, true, minimum);
+        List<Ligne> meilleursJeux = meilleursJeuxParJoueur(resultatsParJeu, minimum);
         List<Barre> parties = barresJoueurs(joueurs,
                 Comparator.comparingLong(StatistiquesGlobalesRepository.JoueurResultat::parties).reversed(),
                 StatistiquesGlobalesRepository.JoueurResultat::parties, TOP);
@@ -267,7 +273,8 @@ public class StatistiquesGlobalesService {
         List<Ligne> duos = depot.duos(fenetre.debut(), fenetre.fin(), TOP_COURT).stream()
                 .map(d -> new Ligne(d.premier() + " & " + d.second(), d.parties() + " parties", null)).toList();
 
-        return new Joueurs(classement, classementCooperatif, parties, records, duos, polyvalence, minimum);
+        return new Joueurs(classement, classementCooperatif, meilleursJeux, parties, records, duos, polyvalence,
+            minimum);
     }
 
     private static List<Ligne> classementTauxVictoire(
@@ -283,6 +290,37 @@ public class StatistiquesGlobalesService {
                         j.victoires() + " victoire" + (j.victoires() > 1 ? "s" : "") + " sur " + j.parties()
                                 + " parties"))
                 .toList();
+            }
+
+    static List<Ligne> meilleursJeuxParJoueur(List<JoueurJeuResultat> resultats, int minimum) {
+        Comparator<JoueurJeuResultat> ordre = Comparator
+                .comparing((JoueurJeuResultat resultat) -> resultat.joueur().toLowerCase(Locale.ROOT))
+                .thenComparing(JoueurJeuResultat::joueurId)
+                .thenComparing(resultat -> resultat.jeu().toLowerCase(Locale.ROOT))
+                .thenComparing(JoueurJeuResultat::jeuId);
+        Map<Long, List<JoueurJeuResultat>> parJoueur = new LinkedHashMap<>();
+        resultats.stream().filter(resultat -> resultat.parties() >= minimum).sorted(ordre)
+                .forEach(resultat -> parJoueur.computeIfAbsent(resultat.joueurId(), id -> new ArrayList<>())
+                        .add(resultat));
+
+        List<Ligne> lignes = new ArrayList<>();
+        for (List<JoueurJeuResultat> jeux : parJoueur.values()) {
+            JoueurJeuResultat meilleur = jeux.stream().max(StatistiquesGlobalesService::comparerTaux).orElseThrow();
+            for (JoueurJeuResultat jeu : jeux) {
+                if (comparerTaux(jeu, meilleur) == 0) {
+                    lignes.add(new Ligne(jeu.joueur() + " · " + jeu.jeu(),
+                            Math.round(jeu.victoires() * 100.0 / jeu.parties()) + " %",
+                            jeu.victoires() + " victoire" + (jeu.victoires() == 1 ? "" : "s") + " sur "
+                                    + jeu.parties() + " parties"));
+                }
+            }
+        }
+        return List.copyOf(lignes);
+    }
+
+    private static int comparerTaux(JoueurJeuResultat gauche, JoueurJeuResultat droite) {
+        return BigInteger.valueOf(gauche.victoires()).multiply(BigInteger.valueOf(droite.parties()))
+                .compareTo(BigInteger.valueOf(droite.victoires()).multiply(BigInteger.valueOf(gauche.parties())));
     }
 
     private static List<Barre> barresJoueurs(List<StatistiquesGlobalesRepository.JoueurResultat> joueurs,

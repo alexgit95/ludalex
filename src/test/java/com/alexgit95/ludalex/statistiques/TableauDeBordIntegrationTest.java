@@ -247,6 +247,24 @@ class TableauDeBordIntegrationTest {
         assertThat(stats.records().get(0).valeur()).isEqualTo("max 15");
     }
 
+        @Test
+        void meilleursJeuxRespectentPeriodeSeuilEtAnonymisation() {
+        reglages.enregistrer(Map.of(ReglageCle.CLASSEMENT_PARTIES_MIN, "3", ReglageCle.JEU_DORMANT_MOIS, "6",
+            ReglageCle.PRET_LONG_JOURS, "30"));
+        for (int i = 0; i < 3; i++) {
+            parties.declarer(new PartieSaisie(ancien.getId(), AUJOURDHUI.minusDays(401 + i), null,
+                List.of(b.getId(), c.getId()), null, List.of(c.getId()), null, null, null, null));
+        }
+        joueurs.supprimer(a.getId());
+
+        List<InstantaneStatistiques.Ligne> meilleurs = nouveauService().instantane(PeriodeStatistiques.MOIS_12)
+            .joueurs().meilleursJeux();
+
+        assertThat(meilleurs).extracting(InstantaneStatistiques.Ligne::libelle)
+            .containsExactly("Bruno · Pandemic", "Claire · Pandemic");
+        assertThat(meilleurs).extracting(InstantaneStatistiques.Ligne::valeur).containsOnly("75 %");
+        }
+
     @Test
     void lesClassementsSontSepareesParTypeDeJeuAvecLeMemeMinimum() {
         reglages.enregistrer(Map.of(ReglageCle.CLASSEMENT_PARTIES_MIN, "4", ReglageCle.JEU_DORMANT_MOIS, "6",

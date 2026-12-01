@@ -76,6 +76,7 @@
 <section th:fragment="joueurs" id="bloc-joueurs" class="bloc" aria-labelledby="titre-joueurs">
     <h2 id="titre-joueurs">Joueurs</h2>
     <div class="grille-diagrammes">
+    <th:block th:replace="~{statistiques/diagrammes :: lignes('Meilleur jeu par joueur', ${stats.joueurs.meilleursJeux}, 'Aucun jeu avec le minimum de parties atteint.')} "></th:block>
         <th:block th:replace="~{statistiques/diagrammes :: lignes('Taux de victoire : jeux non coopératifs', ${stats.joueurs.classement}, 'Minimum de parties non atteint.')}"></th:block>
         <th:block th:replace="~{statistiques/diagrammes :: lignes('Taux de victoire : jeux coopératifs', ${stats.joueurs.classementCooperatif}, 'Minimum de parties non atteint.')}"></th:block>
         <th:block th:replace="~{statistiques/diagrammes :: barresH('Parties par joueur', ${stats.joueurs.partiesParJoueur})}"></th:block>
@@ -83,6 +84,8 @@
         <th:block th:replace="~{statistiques/diagrammes :: lignes('Records de score par jeu', ${stats.joueurs.records}, 'Aucun score renseigné.')}"></th:block>
         <th:block th:replace="~{statistiques/diagrammes :: lignes('Duos les plus fréquents', ${stats.joueurs.duos}, 'Aucun duo.')}"></th:block>
     </div>
+    <p class="aide">Meilleur jeu : seuls les jeux auxquels chaque joueur a participé à au moins
+        <span th:text="${stats.joueurs.minimumParties}">5</span> parties terminées par joueur sur la période sélectionnée sont pris en compte.</p>
     <p class="aide">Classements : au moins <span th:text="${stats.joueurs.minimumParties}">5</span> parties par type de jeu.
         Les joueurs supprimés n'apparaissent pas dans les classements.</p>
 </section>

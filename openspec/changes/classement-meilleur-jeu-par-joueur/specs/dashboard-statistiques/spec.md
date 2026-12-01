@@ -1,0 +1,36 @@
+## MODIFIED Requirements
+
+### Requirement: Statistiques des joueurs
+Le système SHALL afficher le classement général (victoires et taux de victoire) limité aux joueurs ayant au moins le nombre minimal de parties configuré, les parties par joueur, les records de score par jeu, les duos jouant le plus ensemble, le nombre de jeux différents par joueur et, pour chaque joueur non anonymisé, le ou les jeux sur lesquels son taux de victoire est le plus élevé parmi les jeux admissibles. Le classement du meilleur jeu SHALL utiliser les parties terminées de la période sélectionnée, exiger au moins le nombre minimal de parties configuré pour chaque couple joueur-jeu, et afficher le jeu, le taux de victoire et le ratio victoires/parties. Le tableau SHALL indiquer explicitement le minimum configuré pris en compte par joueur et par jeu. Les joueurs anonymisés SHALL être comptés dans les totaux de parties mais exclus de tous les classements nominatifs.
+
+#### Scenario: Minimum de parties
+- **WHEN** le minimum est de 5 parties et un joueur n'en a joué que 3
+- **THEN** il n'apparaît pas dans le classement du taux de victoire
+
+#### Scenario: Meilleur jeu par joueur
+- **WHEN** un joueur a un taux de victoire de 75 % sur un jeu avec 8 parties et de 60 % sur un autre jeu avec 5 parties, avec un minimum configuré de 5
+- **THEN** seul le premier jeu apparaît comme son meilleur jeu, avec le taux et le ratio de victoires sur parties
+
+#### Scenario: Minimum appliqué à chaque jeu
+- **WHEN** le minimum est de 5 parties, un joueur a joué 4 parties terminées à un jeu et 5 à un autre
+- **THEN** le premier jeu n'est pas pris en compte et le second est admissible
+
+#### Scenario: Seuil affiché
+- **WHEN** le minimum configuré est de 5 parties
+- **THEN** le bloc indique que seuls les jeux auxquels le joueur a participé à au moins 5 parties terminées sur la période sélectionnée sont pris en compte
+
+#### Scenario: Égalité des meilleurs taux
+- **WHEN** un joueur a le même taux de victoire maximal sur deux jeux admissibles
+- **THEN** les deux jeux apparaissent pour ce joueur
+
+#### Scenario: Période et parties non terminées
+- **WHEN** des parties d'un jeu sont en cours, en pause ou hors de la période sélectionnée
+- **THEN** elles ne sont comptées ni dans le taux ni dans le seuil d'admissibilité de ce jeu
+
+#### Scenario: Joueur anonymisé
+- **WHEN** un joueur a été anonymisé
+- **THEN** ses parties restent comptées dans les totaux mais il est absent des classements
+
+#### Scenario: Scores facultatifs
+- **WHEN** un jeu n'a aucune partie avec score
+- **THEN** il n'apparaît pas dans les records de score

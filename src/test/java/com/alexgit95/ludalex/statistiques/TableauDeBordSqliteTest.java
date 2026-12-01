@@ -19,6 +19,7 @@ import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.parties.Participation;
 import com.alexgit95.ludalex.parties.Partie;
 import com.alexgit95.ludalex.parties.ResultatCooperatif;
+import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.reglages.ReglagesService;
 
 import jakarta.persistence.EntityManager;
@@ -74,6 +75,12 @@ class TableauDeBordSqliteTest {
         em.persist(p2);
         em.persist(new Participation(p2, alice));
         em.persist(new Participation(p2, bruno));
+        Joueur joueurEnCours = new Joueur("En cours");
+        em.persist(joueurEnCours);
+        Partie p3 = new Partie(catan, AUJOURDHUI);
+        p3.setStatut(StatutPartie.EN_COURS);
+        em.persist(p3);
+        em.persist(new Participation(p3, joueurEnCours));
         Pret pret = new Pret(catan, "Voisin", AUJOURDHUI.minusDays(10));
         em.persist(pret);
         Pret rendu = new Pret(pandemic, "Cousine", AUJOURDHUI.minusDays(20));
@@ -99,6 +106,14 @@ class TableauDeBordSqliteTest {
         assertThat(stats.jeux().variantes()).hasSize(1);
         assertThat(stats.joueurs().duos().get(0).valeur()).isEqualTo("2 parties");
         assertThat(stats.joueurs().records().get(0).valeur()).isEqualTo("max 12");
+        assertThat(depot.joueursParJeu(null, AUJOURDHUI))
+            .filteredOn(ligne -> ligne.joueur().equals("Alice") && ligne.jeu().equals("Catan"))
+            .singleElement().satisfies(ligne -> {
+                assertThat(ligne.parties()).isEqualTo(1);
+                assertThat(ligne.victoires()).isEqualTo(1);
+            });
+        assertThat(depot.joueursParJeu(null, AUJOURDHUI))
+            .noneMatch(ligne -> ligne.joueur().equals("En cours"));
         assertThat(stats.prets().dureeMoyenne()).isEqualTo("5 jours");
         assertThat(stats.prets().enCours()).isEqualTo(1);
         assertThat(stats.ludotheque().investissement().total()).isEqualTo(40);

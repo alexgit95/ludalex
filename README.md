@@ -6,7 +6,7 @@ Les spécifications détaillées sont dans le dossier `openspec/` ; le plan des 
 
 ## État d'avancement
 
-Version courante : **13.3.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
+Version courante : **13.4.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
 
 ## Playlists vidéo
 
@@ -119,7 +119,7 @@ Vue globale en chiffres et diagrammes (barres, anneaux, calendrier de chaleur, c
 - **Chiffres clés** : parties (avec l'évolution par rapport à la période précédente de même durée), jeux joués sur le total, joueurs actifs, ludothèque (dont coopératifs), valeur et prix moyen, prêts, série de semaines consécutives avec au moins une partie.
 - **Activité** : parties par mois (par jour sur 30 jours), par jour de la semaine, calendrier de chaleur, cumul, répartition par lieu.
 - **Jeux** : plus joués, coopératifs les plus gagnés, jamais joués, dormants, compétitif/coopératif, taux de victoire coopératif et jeu le plus difficile, variantes, coût par partie (jeux avec prix, sur tout l'historique).
-- **Joueurs** : deux classements par taux de victoire, l'un pour les jeux non coopératifs et l'autre pour les jeux coopératifs (victoire collective comptée pour chaque participant), chacun avec le nombre minimal de parties du type de jeu ; parties par joueur, jeux différents joués, records de score par jeu, duos les plus fréquents. Les joueurs anonymisés comptent dans les totaux mais pas dans les classements.
+- **Joueurs** : deux classements par taux de victoire, l'un pour les jeux non coopératifs et l'autre pour les jeux coopératifs (victoire collective comptée pour chaque participant), chacun avec le nombre minimal de parties du type de jeu ; meilleur jeu par joueur (taux et ratio victoires/parties), parties par joueur, jeux différents joués, records de score par jeu et duos les plus fréquents. Pour le meilleur jeu, le minimum configuré s'applique à chaque couple joueur-jeu (5 parties par défaut) et les jeux ex æquo sont affichés. Les joueurs anonymisés comptent dans les totaux mais pas dans les classements.
 - **Ludothèque** : achats par mois et par année (jeux avec date d'achat), investissement cumulé, jeux les plus chers, jeux sans prix ou sans date d'achat.
 - **Prêts** : par mois, principaux emprunteurs, durée moyenne des prêts rendus, prêts en cours dont ceux dépassant le seuil de prêt long.
 - **Hors périmètre** (données absentes) : durée des parties, heure de jeu, retards de prêt.

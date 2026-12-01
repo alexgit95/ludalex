@@ -19,6 +19,7 @@ import com.alexgit95.ludalex.parties.Participation;
 import com.alexgit95.ludalex.parties.Partie;
 import com.alexgit95.ludalex.parties.PartieRepository;
 import com.alexgit95.ludalex.parties.StatutPartie;
+import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository;
 import com.alexgit95.ludalex.statistiques.StatistiqueRepository;
 
 @SpringBootTest(properties = {
@@ -32,6 +33,7 @@ class HistoriquePostgresTest {
     @Autowired private EntityManager em;
     @Autowired private PartieRepository parties;
     @Autowired private StatistiqueRepository statistiques;
+        @Autowired private StatistiquesGlobalesRepository statistiquesGlobales;
 
     @Test
     @Transactional
@@ -59,4 +61,27 @@ class HistoriquePostgresTest {
         assertThat(parties.findByStatutOrderByDatePartieDescIdDesc(StatutPartie.TERMINEE, PageRequest.of(0, 5)))
                 .extracting(Partie::getId).contains(partie.getId());
     }
+
+        @Test
+        @Transactional
+        void agregeLesJoueursParJeuAvecLeDialectePostgres() {
+                LocalDate aujourdhui = LocalDate.of(2026, 12, 1);
+                Jeu jeu = new Jeu("Jeu dashboard PostgreSQL");
+                Joueur gagnant = new Joueur("Gagnant dashboard PostgreSQL");
+                em.persist(jeu);
+                em.persist(gagnant);
+                Partie partie = new Partie(jeu, aujourdhui);
+                em.persist(partie);
+                Participation participation = new Participation(partie, gagnant);
+                participation.setGagnant(true);
+                em.persist(participation);
+                em.flush();
+
+                assertThat(statistiquesGlobales.joueursParJeu(null, aujourdhui))
+                                .filteredOn(ligne -> ligne.joueurId().equals(gagnant.getId()) && ligne.jeuId().equals(jeu.getId()))
+                                .singleElement().satisfies(ligne -> {
+                                        assertThat(ligne.parties()).isEqualTo(1);
+                                        assertThat(ligne.victoires()).isEqualTo(1);
+                                });
+        }
 }

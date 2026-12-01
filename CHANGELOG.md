@@ -2,6 +2,11 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [13.4.0] - 2026-12-01
+
+### Added
+- Tableau Statistiques : meilleur jeu par joueur selon son taux de victoire sur la période choisie, avec le ratio victoires/parties et les jeux ex æquo. Le minimum de parties configuré est appliqué séparément à chaque joueur et chaque jeu, et affiché dans le bloc.
+
 ## [13.3.0] - 2026-12-01
 
 ### Added
@@ -130,7 +135,6 @@ Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La ve
 
 ### [BREAKING CHANGE]
 - Le schéma ajoute les tables vidéo et playlist. **Migration** : sauvegarder la base avant déploiement ; Hibernate crée les nouvelles tables. La gestion et la lecture des vidéos restent en cours de réalisation.
-
 ## [6.0.0] - 2026-11-18
 
 ### Added

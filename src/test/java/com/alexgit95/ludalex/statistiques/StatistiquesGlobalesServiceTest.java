@@ -10,11 +10,29 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository.CoutJeu;
+import com.alexgit95.ludalex.statistiques.StatistiquesGlobalesRepository.JoueurJeuResultat;
 
 /** Règles de calcul pures du tableau de bord : évolution, série de semaines, coût par partie. */
 class StatistiquesGlobalesServiceTest {
 
     private static final LocalDate VENDREDI = LocalDate.of(2026, 11, 13);
+
+        @Test
+        void meilleursJeuxRespecteLeMinimumEtConserveLesEgalitesDeTauxExact() {
+        List<InstantaneStatistiques.Ligne> lignes = StatistiquesGlobalesService.meilleursJeuxParJoueur(List.of(
+            new JoueurJeuResultat(1L, "Alice", 1L, "Catan", 5, 4),
+            new JoueurJeuResultat(1L, "Alice", 2L, "Azul", 10, 8),
+            new JoueurJeuResultat(1L, "Alice", 3L, "Pandemic", 4, 4),
+            new JoueurJeuResultat(2L, "Bruno", 1L, "Catan", 5, 2),
+            new JoueurJeuResultat(2L, "Bruno", 2L, "Azul", 5, 1),
+            new JoueurJeuResultat(3L, "Claire", 1L, "Catan", 4, 4)), 5);
+
+        assertThat(lignes).extracting(InstantaneStatistiques.Ligne::libelle)
+            .containsExactly("Alice · Azul", "Alice · Catan", "Bruno · Catan");
+        assertThat(lignes).extracting(InstantaneStatistiques.Ligne::valeur)
+            .containsExactly("80 %", "80 %", "40 %");
+        assertThat(lignes.get(0).detail()).isEqualTo("8 victoires sur 10 parties");
+        }
 
     @Test
     void evolutionComparePeriodeCouranteEtPrecedente() {

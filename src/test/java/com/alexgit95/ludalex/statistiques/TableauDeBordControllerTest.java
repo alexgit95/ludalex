@@ -113,6 +113,28 @@ class TableauDeBordControllerTest {
     }
 
     @Test
+    void leBlocJoueursAfficheLeMeilleurJeuLeRatioEtLeSeuil() throws Exception {
+        String nomJeu = "JeuMeilleur-" + UUID.randomUUID();
+        String nomGagnant = "Gagnant-" + UUID.randomUUID();
+        Jeu jeu = jeux.creer(new JeuSaisie(nomJeu, null, null, false, null, EntreeImage.inchangee()));
+        Joueur gagnant = joueurs.creer(nomGagnant, EntreeImage.inchangee(), EntreeImage.inchangee());
+        Joueur autre = joueurs.creer("Autre-" + UUID.randomUUID(), EntreeImage.inchangee(), EntreeImage.inchangee());
+        for (int i = 0; i < 5; i++) {
+            parties.declarer(new PartieSaisie(jeu.getId(), LocalDate.now().minusDays(i + 1), null,
+                    List.of(gagnant.getId(), autre.getId()), null, List.of(gagnant.getId()), null, null, null, null));
+        }
+
+        mvc.perform(get("/statistiques/bloc/joueurs").param("periode", "tout"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Meilleur jeu par joueur")))
+                .andExpect(content().string(containsString(nomGagnant + " · " + nomJeu)))
+                .andExpect(content().string(containsString("100 %")))
+                .andExpect(content().string(containsString("5 victoires sur 5 parties")))
+                .andExpect(content().string(containsString("au moins")))
+                .andExpect(content().string(containsString("parties terminées par joueur sur la période sélectionnée")));
+    }
+
+    @Test
     void lesContenusSaisisSontEchappes() throws Exception {
         donnees();
 
