@@ -22,6 +22,7 @@ services:
         condition: service_healthy
     ports:
       - "8181:8181"
+      - "${LUDALEX_UPLOAD_BIND_IP:-127.0.0.1}:${LUDALEX_UPLOAD_PORT:-8182}:8182"
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ludalex}
       DB_USERNAME: ${DB_USERNAME}
@@ -30,9 +31,13 @@ services:
       CF_ACCESS_AUD: ${CF_ACCESS_AUD}
       JAVA_OPTS: ${JAVA_OPTS:--Xmx384m -XX:+UseSerialGC -Djava.awt.headless=true}
       LUDALEX_IMAGES_COPIES_DEMARRAGE_ACTIF: ${LUDALEX_IMAGES_COPIES_DEMARRAGE_ACTIF:-false}
+      LUDALEX_VIDEOS_UPLOAD_ACTIF: ${LUDALEX_VIDEOS_UPLOAD_ACTIF:-false}
+      LUDALEX_VIDEOS_UPLOAD_LIAISON: 0.0.0.0
     volumes:
       - images:/data/images
+      - videos:/data/videos
 
 volumes:
   donnees-postgres:
   images:
+  videos:

@@ -2,9 +2,7 @@
 
 ## Purpose
 Écran Affichage : partie en cours, QR de fin de partie, pause, victoire et mise à jour automatique.
-
 ## Requirements
-
 ### Requirement: Affichage de la partie en cours
 Le système SHALL afficher sur `/affichage`, lorsqu'une partie est en cours, une vue de confrontation en alternance avec les autres vues de la rotation. Cette vue SHALL afficher le titre du jeu, l'avatar et le nom de chaque joueur en grand, et un QR code, sur un fond reprenant l'image du jeu (floutée, sous un voile léger) et sa couleur de fond. Les joueurs SHALL toujours être entièrement visibles, sans rognage, quelle que soit la taille de l'image du jeu, et leurs avatars SHALL être dimensionnés selon la hauteur de l'écran. Un cartouche « VS » SHALL matérialiser l'affrontement selon la composition de la partie.
 
@@ -147,10 +145,10 @@ L'écran SHALL demander au navigateur de ne pas se mettre en veille lorsque l'AP
 - **THEN** l'affichage fonctionne sans erreur
 
 ### Requirement: Rotation pendant une partie
-Pendant une partie en cours, l'écran SHALL alterner toutes les dix secondes les vues confrontation, historique du jeu en cours avec champions et historique tous jeux, en intercalant une image adaptée du diaporama entre chaque vue. La rotation SHALL commencer par la confrontation. Une vue d'historique vide SHALL être sautée et le diaporama SHALL avancer à chaque passage. Le QR SHALL rester visible et lisible sur toutes les vues, y compris le fond neutre.
+Pendant une partie en cours, l'écran SHALL alterner toutes les dix secondes les vues confrontation, historique du jeu en cours avec champions et historique tous jeux, en intercalant une image adaptée du diaporama entre chaque vue. La rotation SHALL commencer par la confrontation. Une vue d'historique vide SHALL être sautée et le diaporama SHALL avancer à chaque passage. Le QR SHALL rester visible et lisible sur toutes les vues, y compris le fond neutre. Lorsqu'au moins une playlist active contient une vidéo lisible, les images du diaporama SHALL être retirées de la rotation, qui SHALL alors constituer l'intermède du cycle vidéo de partie : elle commence par la confrontation à chaque intermède et se compose de tours complets des vues non vides.
 
 #### Scenario: Rotation complète
-- **WHEN** les deux historiques contiennent des parties terminées
+- **WHEN** les deux historiques contiennent des parties terminées et qu'aucune vidéo n'est lisible
 - **THEN** la séquence est confrontation, image, historique du jeu, image, historique global, image, puis confrontation, avec dix secondes par vue
 
 #### Scenario: Historique du jeu vide
@@ -158,7 +156,7 @@ Pendant une partie en cours, l'écran SHALL alterner toutes les dix secondes les
 - **THEN** la vue d'historique du jeu est sautée sans écran vide
 
 #### Scenario: Aucun historique
-- **WHEN** aucune partie terminée n'existe
+- **WHEN** aucune partie terminée n'existe et qu'aucune vidéo n'est lisible
 - **THEN** la rotation alterne confrontation et diaporama sans vue d'historique vide
 
 #### Scenario: Partie mise en pause ou terminée
@@ -168,6 +166,18 @@ Pendant une partie en cours, l'écran SHALL alterner toutes les dix secondes les
 #### Scenario: Rafraîchissement sans changement
 - **WHEN** une interrogation périodique ne révèle pas de changement pertinent
 - **THEN** la rotation et le QR ne sont pas réinitialisés
+
+#### Scenario: Rotation sans images avec vidéos
+- **WHEN** une playlist active contient une vidéo lisible et que les deux historiques contiennent des parties terminées
+- **THEN** la séquence d'un tour est confrontation, historique du jeu, historique global, sans image du diaporama, avec dix secondes par vue
+
+#### Scenario: Intermède de partie
+- **WHEN** l'intermède de partie débute après une vidéo
+- **THEN** la rotation commence par la confrontation et le QR de fin de partie est visible en permanence
+
+#### Scenario: Aucune vidéo lisible
+- **WHEN** toutes les vidéos des playlists actives sont en erreur
+- **THEN** la rotation de partie retrouve ses images du diaporama
 
 ### Requirement: Historiques et champions sur l'écran
 La vue du jeu en cours SHALL afficher les parties terminées de ce jeu, de la plus récente à la plus ancienne selon la date puis l'identifiant : au plus trois en portrait et au plus cinq en paysage. Elle SHALL présenter leur date, leurs joueurs et gagnants, ou le résultat victoire/défaite pour une partie coopérative. En portrait ou fenêtre carrée, elle SHALL disposer verticalement le podium, les parties et le QR de fin, dans cet ordre. En paysage, elle SHALL conserver la présentation existante. La vue du jeu SHALL afficher en grand le nom et l'avatar des champions visibles selon la limite du podium, ainsi que le nombre d'autres champions ex æquo ; elle ne SHALL désigner aucun champion lorsqu'il n'y en a pas. Les informations SHALL rester lisibles et être actualisées après modification des données sans rechargement manuel.
@@ -272,3 +282,4 @@ Le QR de veille SHALL encoder l'origine publique suivie de `/parties/direct` et 
 #### Scenario: Accès local
 - **WHEN** le QR est scanné en développement depuis un appareil capable d'atteindre l'origine configurée
 - **THEN** le formulaire est accessible sans authentification
+

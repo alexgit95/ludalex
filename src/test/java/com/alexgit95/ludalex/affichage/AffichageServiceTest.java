@@ -33,6 +33,9 @@ import com.alexgit95.ludalex.parties.PartieService;
 import com.alexgit95.ludalex.parties.ResultatCooperatif;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.VuePartie;
+import com.alexgit95.ludalex.reglages.ReglageCle;
+import com.alexgit95.ludalex.videos.LecturePlaylistService;
+import com.alexgit95.ludalex.reglages.ReglagesService;
 
 class AffichageServiceTest {
 
@@ -45,6 +48,8 @@ class AffichageServiceTest {
     private QrFinPartie qr;
     private CodeQr codeQr;
     private DiaporamaImages diaporama;
+    private ReglagesService reglages;
+    private LecturePlaylistService lecture;
     private AffichageService service;
 
     @BeforeEach
@@ -55,9 +60,15 @@ class AffichageServiceTest {
         qr = mock(QrFinPartie.class);
         codeQr = mock(CodeQr.class);
         diaporama = mock(DiaporamaImages.class);
+        reglages = mock(ReglagesService.class);
+        lecture = mock(LecturePlaylistService.class);
         service = new AffichageService(enCours, parties, repertoire, qr, codeQr, diaporama,
-                new AffichageProperties(Duration.ofSeconds(15), Duration.ofHours(24), ""),
+                new AffichageProperties(Duration.ofSeconds(15), Duration.ofHours(24), ""), reglages, lecture,
                 Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+        when(reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).thenReturn(10);
+        when(reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).thenReturn(1);
+        when(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).thenReturn(0);
+        when(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).thenReturn(2);
         when(enCours.active()).thenReturn(Optional.empty());
         when(repertoire.terminesDepuis(any(), any())).thenReturn(List.of());
         when(diaporama.urls()).thenReturn(List.of("/diaporama/a.svg", "/diaporama/b.svg"));
@@ -95,12 +106,50 @@ class AffichageServiceTest {
 
         assertThat(etat.type()).isEqualTo(EtatAffichage.Type.VEILLE);
         assertThat(etat.images()).containsExactly("/diaporama/a.svg", "/diaporama/b.svg");
-        assertThat(etat.signature()).isEqualTo("VEILLE:0");
+        assertThat(etat.signature()).isEqualTo("VEILLE:0:10:1:false:false:2");
+        assertThat(etat.videosActives()).isFalse();
+        assertThat(etat.repriseSuivante()).isFalse();
+        assertThat(etat.fonduSecondes()).isEqualTo(2);
+        assertThat(etat.extraitMinutes()).isEqualTo(10);
+        assertThat(etat.veilleMinutes()).isEqualTo(1);
         assertThat(etat.qrSvg()).isNull();
         verify(codeQr, never()).svgLancement(anyString());
         verify(qr, never()).regenerer(any());
         assertThat(etat.vue()).isNull();
         assertThat(etat.fond()).isNull();
+    }
+
+    @Test
+    void signalePlaylistActiveEtReglagesVideoDansLaSignatureDeVeille() {
+        String avant = service.etat(ORIGINE, false).signature();
+        when(lecture.videosDisponibles()).thenReturn(true);
+        EtatAffichage avecVideos = service.etat(ORIGINE, false);
+        when(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).thenReturn(1);
+        EtatAffichage suivante = service.etat(ORIGINE, false);
+        when(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).thenReturn(0);
+        EtatAffichage sansFondu = service.etat(ORIGINE, false);
+
+        assertThat(avecVideos.videosActives()).isTrue();
+        assertThat(avecVideos.images()).containsExactly("/diaporama/a.svg", "/diaporama/b.svg");
+        assertThat(avecVideos.signature()).isNotEqualTo(avant);
+        assertThat(suivante.repriseSuivante()).isTrue();
+        assertThat(suivante.signature()).isNotEqualTo(avecVideos.signature());
+        assertThat(sansFondu.fonduSecondes()).isZero();
+        assertThat(sansFondu.signature()).isNotEqualTo(suivante.signature());
+    }
+
+    @Test
+    void laSignatureDeVeilleChangeQuandUnReglageDeDureeChange() {
+        String avant = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).thenReturn(15);
+        EtatAffichage apresExtrait = service.etat(ORIGINE, false);
+        when(reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).thenReturn(3);
+        EtatAffichage apresVeille = service.etat(ORIGINE, false);
+
+        assertThat(apresExtrait.signature()).isNotEqualTo(avant);
+        assertThat(apresExtrait.extraitMinutes()).isEqualTo(15);
+        assertThat(apresVeille.signature()).isNotEqualTo(apresExtrait.signature());
+        assertThat(apresVeille.veilleMinutes()).isEqualTo(3);
     }
 
     @Test
@@ -129,6 +178,50 @@ class AffichageServiceTest {
         verify(codeQr).svg("https://ludalex.example.org/fin/CLAIR");
         verify(qr, never()).regenerer(any());
         verify(repertoire, never()).terminesDepuis(any(), any());
+    }
+
+    @Test
+    void exposeLesParametresDeLaVideoPendantUnePartie() {
+        Partie partie = partie(5L, StatutPartie.EN_COURS);
+        when(enCours.active()).thenReturn(Optional.of(vue(partie, null, joueur(1, "Anne"))));
+        when(qr.obtenir(partie)).thenReturn("CLAIR");
+        when(lecture.videosDisponibles()).thenReturn(true);
+        when(reglages.valeur(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES)).thenReturn(12);
+        when(reglages.valeur(ReglageCle.PARTIE_INTERMEDE_TOURS)).thenReturn(3);
+        when(reglages.valeur(ReglageCle.PARTIE_SON_ACTIF)).thenReturn(1);
+        when(reglages.valeur(ReglageCle.PARTIE_QR_TAILLE_POURCENT)).thenReturn(22);
+        when(reglages.valeur(ReglageCle.PARTIE_QR_VISIBLE_SECONDES)).thenReturn(7);
+        when(reglages.valeur(ReglageCle.PARTIE_QR_CACHE_SECONDES)).thenReturn(0);
+
+        EtatAffichage etat = service.etat(ORIGINE, false);
+
+        assertThat(etat.videosActives()).isTrue();
+        assertThat(etat.repriseSuivante()).isFalse();
+        assertThat(etat.fonduSecondes()).isEqualTo(2);
+        assertThat(etat.partie()).isEqualTo(new EtatAffichage.ParametresPartie(12, 3, true, 22, 7, 0));
+    }
+
+    @Test
+    void laSignatureDePartieChangeQuandUnReglageDePartieOuLesVideosChangent() {
+        Partie partie = partie(5L, StatutPartie.EN_COURS);
+        when(enCours.active()).thenReturn(Optional.of(vue(partie, null, joueur(1, "Anne"))));
+        when(qr.obtenir(partie)).thenReturn("CLAIR");
+        String base = service.etat(ORIGINE, false).signature();
+
+        when(reglages.valeur(ReglageCle.PARTIE_INTERMEDE_TOURS)).thenReturn(4);
+        String tours = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.PARTIE_SON_ACTIF)).thenReturn(1);
+        String son = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.PARTIE_QR_TAILLE_POURCENT)).thenReturn(30);
+        String taille = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.PARTIE_QR_CACHE_SECONDES)).thenReturn(9);
+        String cache = service.etat(ORIGINE, false).signature();
+        when(lecture.videosDisponibles()).thenReturn(true);
+        String videos = service.etat(ORIGINE, false).signature();
+        when(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).thenReturn(0);
+        String fondu = service.etat(ORIGINE, false).signature();
+
+        assertThat(java.util.Set.of(base, tours, son, taille, cache, videos, fondu)).hasSize(7);
     }
 
     @Test

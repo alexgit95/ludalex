@@ -84,6 +84,8 @@ class SauvegardeControllerTest {
                 .andExpect(content().string(containsString("Télécharger la sauvegarde")))
                 .andExpect(content().string(containsString("RESTAURER")))
                 .andExpect(content().string(containsString("remplace")))
+                .andExpect(content().string(containsString("Les vidéos et playlists ne sont pas incluses")))
+                .andExpect(content().string(containsString("Les vidéos locales et les playlists seront supprimées")))
                 .andExpect(content().string(containsString("1</span> Mo maximum")))
                 .andExpect(content().string(containsString("/js/sauvegarde.js")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")));

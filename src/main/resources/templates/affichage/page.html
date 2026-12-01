@@ -11,8 +11,15 @@
     <script src="/js/images.js"></script>
     <script src="/js/htmx.min.js" defer></script>
     <script src="/js/affichage.js" defer></script>
+    <script src="/js/rotation-video.js" defer></script>
+    <script src="/js/affichage-videos.js" defer></script>
 </head>
 <body class="kiosque">
 <div th:replace="~{affichage/etat :: etat}"></div>
+<div id="zone-videos" class="zone-videos" hidden>
+    <video id="lecteur-local" playsinline preload="metadata" hidden></video>
+    <div id="lecteur-youtube" class="lecteur-youtube" hidden></div>
+    <button id="demarrer-video" type="button" hidden>Démarrer la vidéo</button>
+</div>
 </body>
 </html>

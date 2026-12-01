@@ -27,6 +27,16 @@ class ReglagesServiceTest {
         assertThat(service.valeur(ReglageCle.JEU_DORMANT_MOIS)).isEqualTo(6);
         assertThat(service.valeur(ReglageCle.CLASSEMENT_PARTIES_MIN)).isEqualTo(5);
         assertThat(service.valeur(ReglageCle.PRET_LONG_JOURS)).isEqualTo(30);
+        assertThat(service.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).isEqualTo(10);
+        assertThat(service.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).isEqualTo(1);
+        assertThat(service.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).isZero();
+        assertThat(service.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).isEqualTo(2);
+        assertThat(service.valeur(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES)).isEqualTo(10);
+        assertThat(service.valeur(ReglageCle.PARTIE_INTERMEDE_TOURS)).isEqualTo(2);
+        assertThat(service.valeur(ReglageCle.PARTIE_SON_ACTIF)).isZero();
+        assertThat(service.valeur(ReglageCle.PARTIE_QR_TAILLE_POURCENT)).isEqualTo(20);
+        assertThat(service.valeur(ReglageCle.PARTIE_QR_VISIBLE_SECONDES)).isEqualTo(5);
+        assertThat(service.valeur(ReglageCle.PARTIE_QR_CACHE_SECONDES)).isEqualTo(15);
         assertThat(service.tous()).containsEntry(ReglageCle.JEU_DORMANT_MOIS, 6)
                 .containsEntry(ReglageCle.CLASSEMENT_PARTIES_MIN, 5).containsEntry(ReglageCle.PRET_LONG_JOURS, 30);
     }
@@ -83,6 +93,64 @@ class ReglagesServiceTest {
         service.retablir(ReglageCle.JEU_DORMANT_MOIS);
 
         verify(depot).delete(existant);
+    }
+
+    @Test
+    void borneLesDureesDuCycleVideo() {
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("0")).isEmpty();
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("1")).contains(1);
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("120")).contains(120);
+        assertThat(ReglageCle.VIDEO_EXTRAIT_MINUTES.analyser("121")).isEmpty();
+        assertThat(ReglageCle.VIDEO_VEILLE_MINUTES.analyser("0")).isEmpty();
+        assertThat(ReglageCle.VIDEO_VEILLE_MINUTES.analyser("60")).contains(60);
+        assertThat(ReglageCle.VIDEO_VEILLE_MINUTES.analyser("61")).isEmpty();
+        assertThat(ReglageCle.VIDEO_REPRISE_SUIVANTE.analyser("0")).contains(0);
+        assertThat(ReglageCle.VIDEO_REPRISE_SUIVANTE.analyser("1")).contains(1);
+        assertThat(ReglageCle.VIDEO_REPRISE_SUIVANTE.analyser("2")).isEmpty();
+        assertThat(ReglageCle.VIDEO_FONDU_SECONDES.analyser("0")).contains(0);
+        assertThat(ReglageCle.VIDEO_FONDU_SECONDES.analyser("10")).contains(10);
+        assertThat(ReglageCle.VIDEO_FONDU_SECONDES.analyser("11")).isEmpty();
+    }
+
+    @Test
+    void borneLesReglagesDeLaPartieEnCours() {
+        assertThat(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES.analyser("0")).isEmpty();
+        assertThat(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES.analyser("120")).contains(120);
+        assertThat(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES.analyser("121")).isEmpty();
+        assertThat(ReglageCle.PARTIE_INTERMEDE_TOURS.analyser("0")).isEmpty();
+        assertThat(ReglageCle.PARTIE_INTERMEDE_TOURS.analyser("1")).contains(1);
+        assertThat(ReglageCle.PARTIE_INTERMEDE_TOURS.analyser("10")).contains(10);
+        assertThat(ReglageCle.PARTIE_INTERMEDE_TOURS.analyser("11")).isEmpty();
+        assertThat(ReglageCle.PARTIE_SON_ACTIF.analyser("1")).contains(1);
+        assertThat(ReglageCle.PARTIE_SON_ACTIF.analyser("2")).isEmpty();
+        assertThat(ReglageCle.PARTIE_QR_TAILLE_POURCENT.analyser("9")).isEmpty();
+        assertThat(ReglageCle.PARTIE_QR_TAILLE_POURCENT.analyser("10")).contains(10);
+        assertThat(ReglageCle.PARTIE_QR_TAILLE_POURCENT.analyser("60")).contains(60);
+        assertThat(ReglageCle.PARTIE_QR_TAILLE_POURCENT.analyser("61")).isEmpty();
+        assertThat(ReglageCle.PARTIE_QR_VISIBLE_SECONDES.analyser("0")).isEmpty();
+        assertThat(ReglageCle.PARTIE_QR_VISIBLE_SECONDES.analyser("60")).contains(60);
+        assertThat(ReglageCle.PARTIE_QR_CACHE_SECONDES.analyser("0")).contains(0);
+        assertThat(ReglageCle.PARTIE_QR_CACHE_SECONDES.analyser("300")).contains(300);
+        assertThat(ReglageCle.PARTIE_QR_CACHE_SECONDES.analyser("301")).isEmpty();
+    }
+
+    @Test
+    void chaqueReglageAUneExplicationUnGroupeEtDesBornesCoherentes() {
+        for (ReglageCle cle : ReglageCle.values()) {
+            assertThat(cle.description()).as(cle.name()).isNotBlank();
+            assertThat(cle.libelle()).as(cle.name()).isNotBlank();
+            assertThat(cle.groupe()).as(cle.name()).isNotNull();
+            assertThat(cle.defaut()).as(cle.name()).isBetween(cle.min(), cle.max());
+            if (cle.booleen()) {
+                assertThat(cle.min()).as(cle.name()).isZero();
+                assertThat(cle.max()).as(cle.name()).isEqualTo(1);
+            } else {
+                assertThat(cle.unite()).as(cle.name()).isNotBlank();
+            }
+        }
+        assertThat(ReglageCle.PARTIE_SON_ACTIF.booleen()).isTrue();
+        assertThat(ReglageCle.PARTIE_INTERMEDE_TOURS.booleen()).isFalse();
+        assertThat(ReglageCle.PARTIE_QR_CACHE_SECONDES.groupe()).isEqualTo(ReglageCle.Groupe.PARTIE_EN_COURS);
     }
 
     @Test

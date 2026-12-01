@@ -20,6 +20,9 @@ import com.alexgit95.ludalex.parties.PartieEnCoursService;
 import com.alexgit95.ludalex.parties.PartieRepository;
 import com.alexgit95.ludalex.parties.PartieService;
 import com.alexgit95.ludalex.parties.ResultatCooperatif;
+import com.alexgit95.ludalex.reglages.ReglageCle;
+import com.alexgit95.ludalex.videos.LecturePlaylistService;
+import com.alexgit95.ludalex.reglages.ReglagesService;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.VuePartie;
 
@@ -35,11 +38,14 @@ public class AffichageService {
     private final CodeQr codeQr;
     private final DiaporamaImages diaporama;
     private final AffichageProperties proprietes;
+    private final ReglagesService reglages;
+    private final LecturePlaylistService lecture;
     private final Clock horloge;
     private final AtomicLong generation = new AtomicLong();
 
     public AffichageService(PartieEnCoursService enCours, PartieService parties, PartieRepository repertoire,
-            QrFinPartie qr, CodeQr codeQr, DiaporamaImages diaporama, AffichageProperties proprietes, Clock horloge) {
+            QrFinPartie qr, CodeQr codeQr, DiaporamaImages diaporama, AffichageProperties proprietes,
+            ReglagesService reglages, LecturePlaylistService lecture, Clock horloge) {
         this.enCours = enCours;
         this.parties = parties;
         this.repertoire = repertoire;
@@ -47,6 +53,8 @@ public class AffichageService {
         this.codeQr = codeQr;
         this.diaporama = diaporama;
         this.proprietes = proprietes;
+        this.reglages = reglages;
+        this.lecture = lecture;
         this.horloge = horloge;
     }
 
@@ -64,8 +72,15 @@ public class AffichageService {
         if (!recentes.isEmpty()) {
             return etatVictoire(recentes.get(0));
         }
+        int extrait = reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES);
+        int veille = reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES);
+        boolean suivante = reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE) == 1;
+        int fondu = reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES);
+        boolean videos = lecture.videosDisponibles();
         return new EtatAffichage(EtatAffichage.Type.VEILLE, null, null, List.of(), false, diaporama.urls(),
-            "VEILLE:" + generation.get());
+                "VEILLE:" + generation.get() + ":" + extrait + ":" + veille + ":" + videos + ":" + suivante + ":"
+                        + fondu,
+                extrait, veille, videos, suivante, fondu);
     }
 
     private EtatAffichage etatPartieActive(VuePartie vue, String origine, boolean nouveauToken) {
@@ -77,8 +92,20 @@ public class AffichageService {
         }
         String clair = nouveauToken ? qr.regenerer(partie) : qr.obtenir(partie);
         String svg = codeQr.svg(origine + "/fin/" + clair);
+        boolean videos = lecture.videosDisponibles();
+        boolean suivante = reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE) == 1;
+        int fondu = reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES);
+        EtatAffichage.ParametresPartie parametres = new EtatAffichage.ParametresPartie(
+                reglages.valeur(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES),
+                reglages.valeur(ReglageCle.PARTIE_INTERMEDE_TOURS),
+                reglages.valeur(ReglageCle.PARTIE_SON_ACTIF) == 1,
+                reglages.valeur(ReglageCle.PARTIE_QR_TAILLE_POURCENT),
+                reglages.valeur(ReglageCle.PARTIE_QR_VISIBLE_SECONDES),
+                reglages.valeur(ReglageCle.PARTIE_QR_CACHE_SECONDES));
         return new EtatAffichage(EtatAffichage.Type.EN_COURS, vue, svg, List.of(), false, diaporama.urls(),
-                "EN_COURS:" + partie.getId() + ":" + Integer.toHexString(clair.hashCode()) + ":" + generation.get());
+                "EN_COURS:" + partie.getId() + ":" + Integer.toHexString(clair.hashCode()) + ":" + generation.get()
+                        + ":" + videos + ":" + suivante + ":" + fondu + ":" + parametres.signature(),
+                parametres.extraitMinutes(), 0, videos, suivante, fondu, parametres);
     }
 
     @EventListener(DonneesModifiees.class)

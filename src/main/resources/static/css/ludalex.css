@@ -18,6 +18,7 @@
     --or-clair: #d9b95b;        /* décor sur fond sombre (Affichage) */
     --erreur: #8c2f2f;
     --nuit: #1e1710;            /* fond sombre de l'Affichage */
+    --video-fond: #000000;
 
     --police-titre: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
     --police-texte: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;

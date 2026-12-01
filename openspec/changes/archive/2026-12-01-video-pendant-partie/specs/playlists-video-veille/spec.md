@@ -1,0 +1,188 @@
+## ADDED Requirements
+
+### Requirement: Lecture des playlists pendant une partie
+Pendant une partie « en cours », le système SHALL diffuser les playlists actives selon le cycle : extrait vidéo (durée d'extrait de partie, 10 minutes par défaut), puis intermède de N tours complets de la rotation de partie (N réglé, 2 par défaut), puis reprise de la vidéo. La vidéo courante et sa position SHALL être partagées avec la veille : une vidéo interrompue par le début ou la fin d'une partie SHALL reprendre selon le réglage « reprendre / suivante », quel que soit le contexte (veille ou partie) de l'interruption. Les durées de phase SHALL être celles du contexte courant. Un tour SHALL être la séquence complète des vues non vides de la rotation de partie, à dix secondes par vue. Une modification des réglages SHALL s'appliquer à l'écran ouvert sans rechargement ni perte de position, en tenant compte du temps déjà écoulé dans la phase en cours. Sans vidéo lisible dans les playlists actives, la rotation de partie existante SHALL rester inchangée.
+
+#### Scenario: Début de partie pendant une vidéo
+- **WHEN** une partie démarre pendant la lecture d'une vidéo et que le fondu audio est de 2 secondes
+- **THEN** le volume décroît puis la vidéo est suspendue et l'intermède débute immédiatement par la confrontation
+
+#### Scenario: Cycle en partie
+- **WHEN** une partie est en cours, l'extrait de partie est de 10 minutes et l'intermède de 2 tours
+- **THEN** la vidéo est lue 10 minutes, la rotation de partie accomplit deux tours complets, puis la vidéo reprend
+
+#### Scenario: Intermède terminé au milieu d'un tour
+- **WHEN** le réglage vaut 2 tours et que le second tour n'est pas terminé
+- **THEN** la vidéo ne reprend qu'à la fin de ce second tour
+
+#### Scenario: Historiques vides
+- **WHEN** aucune partie terminée n'existe
+- **THEN** un tour se réduit à la confrontation, et l'intermède dure autant de tours que réglé
+
+#### Scenario: Mémoire partagée avec la veille
+- **WHEN** une vidéo lue en veille est interrompue à 4 min 30 par le début d'une partie, et que le réglage vaut « reprendre »
+- **THEN** elle reprend à 4 min 30 au premier retour de la phase vidéo
+
+#### Scenario: Durées propres à la partie
+- **WHEN** l'extrait de veille vaut 10 minutes et l'extrait de partie 5 minutes
+- **THEN** la vidéo est suspendue après 10 minutes en veille et après 5 minutes en partie
+
+#### Scenario: Modification pendant la lecture
+- **WHEN** l'extrait de partie passe de 10 à 15 minutes alors que 7 minutes ont été lues
+- **THEN** la vidéo continue sans interruption et l'intermède intervient après 8 minutes supplémentaires de lecture effective
+
+#### Scenario: Aucune vidéo lisible
+- **WHEN** aucune playlist active ne contient de vidéo lisible
+- **THEN** la rotation de partie reste affichée avec ses images du diaporama
+
+### Requirement: Son des vidéos pendant une partie
+Le système SHALL lire les vidéos avec le son pendant une partie uniquement si le réglage « son pendant une partie » est activé (désactivé par défaut) ; sinon, la lecture SHALL être muette pour les vidéos locales et YouTube, sans bouton de démarrage avec son. La veille SHALL conserver son comportement actuel. Un changement du réglage SHALL s'appliquer à l'écran ouvert sans rechargement.
+
+#### Scenario: Son désactivé
+- **WHEN** une partie est en cours, le réglage est désactivé et une vidéo est lue
+- **THEN** la vidéo est lue sans son et aucun bouton de démarrage n'est demandé
+
+#### Scenario: Son activé
+- **WHEN** le réglage est activé et que le navigateur autorise le son
+- **THEN** la vidéo est lue avec son et le fondu audio s'applique
+
+#### Scenario: Son bloqué par le navigateur
+- **WHEN** le réglage est activé et que le navigateur refuse le démarrage avec son
+- **THEN** l'action explicite de démarrage existante est proposée
+
+#### Scenario: Veille
+- **WHEN** aucune partie n'est en cours
+- **THEN** le son suit le comportement existant de la veille, indépendamment du réglage
+
+### Requirement: QR de fin de partie en surimpression clignotant
+Pendant la phase vidéo d'une partie « en cours », le système SHALL afficher en surimpression, dans le coin inférieur droit, le QR de fin de partie existant sur un fond blanc avec marge, de façon intermittente : visible pendant la durée « visible » (5 secondes par défaut), puis masqué pendant la durée « cachée » (15 secondes par défaut), en recommençant par la phase visible au début de la phase vidéo. Une durée cachée à 0 SHALL le rendre visible en permanence. Son côté SHALL être la valeur du réglage de taille en pourcentage de la plus petite dimension de l'écran (20 par défaut). Le QR masqué SHALL ne pas être exposé aux technologies d'assistance ni scannable. Le QR SHALL encoder le même lien que celui de la rotation, sans nouveau token, et ne SHALL apparaître ni en veille, ni pendant l'intermède (où le QR de la rotation est visible), ni en pause. Un changement de réglage SHALL s'appliquer sans rechargement. Les transitions SHALL n'animer que `opacity` et SHALL être instantanées sous `prefers-reduced-motion: reduce`.
+
+#### Scenario: Clignotement
+- **WHEN** la vidéo est lue pendant une partie avec les durées par défaut
+- **THEN** le QR est visible 5 secondes, caché 15 secondes, puis de nouveau visible
+
+#### Scenario: Visible au début de la phase vidéo
+- **WHEN** la vidéo démarre ou reprend après un intermède
+- **THEN** le QR est visible dès le début de la phase
+
+#### Scenario: Toujours visible
+- **WHEN** la durée cachée vaut 0
+- **THEN** le QR reste visible pendant toute la phase vidéo
+
+#### Scenario: Taille adaptée à l'écran
+- **WHEN** le réglage de taille vaut 22 sur une tablette de 10 pouces
+- **THEN** le côté du QR vaut 22 % de la plus petite dimension de l'écran, quelle que soit l'orientation
+
+#### Scenario: Pas de QR en dehors de la phase vidéo d'une partie
+- **WHEN** l'écran est en veille, en intermède de partie, en pause ou en victoire
+- **THEN** aucun QR en surimpression n'est affiché
+
+#### Scenario: Fin de partie via le QR en surimpression
+- **WHEN** un invité scanne le QR visible pendant la vidéo et désigne le gagnant
+- **THEN** la partie se termine selon les règles du token de fin de partie existantes
+
+## MODIFIED Requirements
+
+### Requirement: Interruption et position de lecture
+Le système SHALL suspendre immédiatement la vidéo et son son lorsqu'une partie passe en pause ou se termine, et SHALL reprendre la position connue (ou la vidéo suivante selon le réglage) au retour de la phase vidéo. Au démarrage d'une partie, la vidéo SHALL s'arrêter avec le fondu audio puis l'intermède de partie SHALL commencer. La position et le créneau SHALL survivre au remplacement HTMX du fragment, mais ne SHALL pas être persistés après rechargement complet ou redémarrage.
+
+#### Scenario: Démarrage d'une partie
+- **WHEN** une partie démarre pendant la lecture vidéo
+- **THEN** la vidéo s'arrête avec le fondu audio, l'intermède débute par la confrontation et la reprise conserve la position atteinte
+
+#### Scenario: Mise en pause d'une partie pendant une vidéo
+- **WHEN** la partie est mise en pause pendant la lecture d'une vidéo
+- **THEN** la vidéo et son son s'arrêtent, l'écran de pause prend priorité et la reprise conserve la position atteinte
+
+#### Scenario: Fin de partie pendant une vidéo
+- **WHEN** la partie se termine pendant la lecture d'une vidéo
+- **THEN** la vidéo s'arrête, l'écran de victoire s'affiche, puis la veille reprend la lecture selon le réglage de reprise
+
+#### Scenario: Fragment remplacé en veille
+- **WHEN** l'état de veille change et que HTMX remplace le fragment d'affichage
+- **THEN** la vidéo reprend à sa position connue sans réinitialiser indûment le créneau de lecture
+
+#### Scenario: Fragment remplacé pendant une partie
+- **WHEN** l'état de la partie change et que HTMX remplace le fragment d'affichage
+- **THEN** la vidéo reprend à sa position connue sans réinitialiser indûment le créneau de lecture
+
+#### Scenario: Rechargement complet
+- **WHEN** la page est rechargée ou l'application redémarre
+- **THEN** la lecture recommence au début de la première playlist active
+
+### Requirement: Présentation et disponibilité des lecteurs
+La vidéo SHALL occuper le viewport, sans décor de l'application superposé ; le seul élément superposé SHALL être le QR de fin de partie en surimpression pendant la phase vidéo d'une partie ; les fichiers locaux SHALL être recadrés si nécessaire. Le système SHALL utiliser le lecteur officiel pour YouTube et le conserver entièrement visible avec ses contrôles et ses publicités, en acceptant des bandes noires si nécessaire. Il SHALL activer le son lorsque le navigateur l'autorise, sous réserve du réglage du son pendant une partie. En cas de vidéo illisible, il SHALL essayer les autres vidéos puis revenir à la veille si aucune ne peut être lue. Un blocage du démarrage avec son SHALL être signalé avec une action explicite de démarrage.
+
+#### Scenario: Vidéo locale plein écran
+- **WHEN** le format de la vidéo locale diffère de celui de l'écran
+- **THEN** la vidéo remplit le viewport par recadrage sans superposition du QR de lancement
+
+#### Scenario: Lecture avec son bloquée
+- **WHEN** le navigateur refuse le démarrage automatique avec son
+- **THEN** l'utilisateur peut déclencher explicitement la lecture et la veille reste utilisable
+
+#### Scenario: Lecteur YouTube et écran de formats différents
+- **WHEN** le format du lecteur YouTube ne permet pas de remplir l'écran sans masquer une partie du lecteur
+- **THEN** le lecteur reste entièrement visible avec des bandes noires si nécessaire
+
+#### Scenario: Vidéo YouTube indisponible
+- **WHEN** YouTube refuse l'intégration ou la vidéo ne peut pas être lue
+- **THEN** la vidéo suivante est essayée et la veille reprend si aucune vidéo active n'est lisible
+
+#### Scenario: QR de fin de partie sur la vidéo
+- **WHEN** la vidéo est lue pendant une partie et que le QR est en phase visible
+- **THEN** il est superposé en bas à droite et le reste du lecteur demeure visible
+
+### Requirement: Passage à la vidéo suivante au clavier
+En mode affichage, pendant la phase de lecture vidéo, en veille comme pendant une partie, la barre d'espace SHALL passer à la vidéo suivante de la playlist. La touche SHALL être sans effet en dehors de la phase vidéo, y compris pendant l'intermède, la pause, la victoire ou la phase de veille, et ne SHALL ni faire défiler la page ni mettre la vidéo en pause.
+
+#### Scenario: Espace pendant une vidéo
+- **WHEN** une vidéo est en lecture, en veille ou pendant une partie, et que l'utilisateur appuie sur la barre d'espace
+- **THEN** la vidéo suivante de la playlist démarre
+
+#### Scenario: Espace en dehors de la phase vidéo
+- **WHEN** l'intermède de partie, la pause, la victoire ou la phase de veille est affichée et que l'utilisateur appuie sur la barre d'espace
+- **THEN** rien ne change
+
+#### Scenario: Appuis répétés
+- **WHEN** l'utilisateur appuie plusieurs fois sur la barre d'espace pendant la recherche de la vidéo suivante
+- **THEN** un seul passage à la vidéo suivante est effectué
+
+#### Scenario: Lecteur YouTube actif
+- **WHEN** le focus est dans le lecteur YouTube et que l'utilisateur appuie sur la barre d'espace
+- **THEN** la vidéo suivante démarre et le lecteur ne bascule pas en pause
+
+### Requirement: Fondu audio des vidéos
+Le système SHALL appliquer un fondu audio progressif du volume du lecteur, pour les vidéos locales et YouTube, à l'ouverture de chaque vidéo et avant chaque coupure : fin d'extrait, fin naturelle de la vidéo, début de partie, pause et fin de partie. La durée du fondu SHALL être celle du réglage ; la valeur 0 SHALL désactiver le fondu. Le volume SHALL être rétabli au démarrage suivant. Lorsque la lecture est muette, le fondu SHALL être sans objet.
+
+#### Scenario: Fondu d'ouverture
+- **WHEN** une vidéo démarre et que la durée de fondu est de 2 secondes
+- **THEN** le volume monte progressivement de zéro au volume nominal pendant 2 secondes
+
+#### Scenario: Fondu avant la fin d'un extrait
+- **WHEN** la fin de l'extrait approche à moins de la durée du fondu
+- **THEN** le volume décroît jusqu'à zéro, puis la vidéo est suspendue à l'échéance
+
+#### Scenario: Fondu avant la fin de la vidéo
+- **WHEN** il reste à une vidéo moins que la durée du fondu
+- **THEN** le volume décroît jusqu'à zéro avant la vidéo suivante
+
+#### Scenario: Début de partie
+- **WHEN** une partie démarre pendant la lecture d'une vidéo
+- **THEN** le volume décroît jusqu'à zéro pendant la durée du fondu puis l'intermède de partie remplace la vidéo
+
+#### Scenario: Pause ou fin de partie
+- **WHEN** la partie est mise en pause ou se termine pendant la lecture d'une vidéo
+- **THEN** le volume décroît jusqu'à zéro pendant la durée du fondu puis l'écran de pause ou de victoire remplace la vidéo
+
+#### Scenario: Fondu désactivé
+- **WHEN** la durée du fondu vaut 0
+- **THEN** les coupures et démarrages restent immédiats
+
+#### Scenario: Volume non modifiable
+- **WHEN** le navigateur ne permet pas de modifier le volume du lecteur
+- **THEN** la lecture fonctionne sans fondu
+
+#### Scenario: Lecture muette en partie
+- **WHEN** le son est désactivé pendant une partie
+- **THEN** aucun fondu audio n'est appliqué

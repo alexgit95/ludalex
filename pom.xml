@@ -13,7 +13,7 @@
 
     <groupId>com.alexgit95</groupId>
     <artifactId>ludalex</artifactId>
-    <version>6.0.0</version>
+    <version>13.3.0</version>
     <packaging>jar</packaging>
     <name>ludalex</name>
     <description></description>
@@ -136,6 +136,7 @@
                     <argLine>-javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/${byte-buddy.version}/byte-buddy-agent-${byte-buddy.version}.jar</argLine>
                     <systemPropertyVariables>
                         <ludalex.images.copies.actif>false</ludalex.images.copies.actif>
+                        <ludalex.videos.repertoire>${project.build.directory}/test-videos-isole</ludalex.videos.repertoire>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

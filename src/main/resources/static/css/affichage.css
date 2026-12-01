@@ -5,6 +5,12 @@
  */
 body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow: hidden; display: block; }
 
+.zone-videos { position: fixed; inset: 0; z-index: 100; background: var(--video-fond); }
+.zone-videos[hidden], .zone-videos [hidden] { display: none !important; }
+.zone-videos video, .lecteur-youtube, .lecteur-youtube iframe { width: 100%; height: 100%; border: 0; }
+.zone-videos video { object-fit: cover; }
+.zone-videos button { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
 .zone { position: relative; min-height: 100vh; width: 100%; display: flex; align-items: center; justify-content: center;
         background-color: var(--nuit); transition: background-color .6s ease; }
 .zone::before, .zone::after { content: ''; position: absolute; width: 18vmin; height: 18vmin; pointer-events: none;
@@ -33,6 +39,17 @@ body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow
              color: var(--encre); padding: .5rem; border: 2px solid var(--or); border-radius: .5rem; text-align: center; }
 .qr-code svg { width: 100%; height: auto; display: block; }
 .qr p { margin: .3rem 0 0; font-size: .75rem; font-weight: 600; }
+
+/* QR de fin de partie en surimpression de la vidéo : côté réglé par --taille-qr (vmin), clignotant via .qr-cache */
+.rotation.qr-compact .qr-commun { position: fixed !important; z-index: 200; top: auto !important; left: auto !important;
+    right: 1.5vmin !important; bottom: 1.5vmin !important; width: var(--taille-qr, 20vmin) !important; max-width: none;
+    margin: 0 !important; box-sizing: border-box; padding: calc(var(--taille-qr, 20vmin) * .06); background: var(--surface);
+    border: 0; border-radius: .3rem; opacity: 1; visibility: visible; transition: opacity .4s ease, visibility 0s; }
+.rotation.qr-compact .qr-commun p { display: none; }
+.rotation.qr-compact.qr-cache .qr-commun { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
+@media (prefers-reduced-motion: reduce) {
+    .rotation.qr-compact .qr-commun, .rotation.qr-compact.qr-cache .qr-commun { transition: none; }
+}
 .combat { grid-row: 2; grid-column: 1 / -1; min-height: 0; display: flex; flex-wrap: wrap; align-items: center;
           justify-content: center; align-content: center; gap: 2vh 3vw; }
 .groupe { display: flex; flex-direction: column; align-items: center; gap: 1.5vh; }
@@ -139,6 +156,7 @@ body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow
 .resultat-gagnant { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; min-width: 0; }
 .resultat-gagnant .avatar { width: 1.6rem; height: 1.6rem; border-width: .1rem; flex: 0 0 auto; }
 .veille-rotation .galerie-affichage { padding-right: 1.5rem; }
+.veille-rotation.stats-seules .galerie-affichage { padding-right: calc(min(8rem, 20vw) + 2.5rem); }
 
 @media (orientation: portrait) {
     .rotation:has(> [data-vue="jeu"]:not([hidden])), .rotation:has(> [data-vue="global"]:not([hidden])) {
@@ -157,6 +175,7 @@ body.kiosque { margin: 0; background: var(--nuit); color: var(--encre); overflow
     .historique-affichage[data-vue="jeu"] .rang-titre span { font-size: .75rem; overflow-wrap: normal; }
     .historique-affichage[data-vue="jeu"] .rang-joueurs .avatar { width: 2.2rem; height: 2.2rem; }
     .galerie-affichage { padding: .75rem; }
+    .veille-rotation.stats-seules .galerie-affichage { padding: calc(min(8rem, 20vw) * 1.4 + 1.5rem) .75rem .75rem; }
     .rotation .galerie-affichage { height: auto; min-height: 0; }
     .galerie-affichage h1 { font-size: 1.4rem; }
     .galerie-resultats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }

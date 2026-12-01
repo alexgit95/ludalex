@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/base :: layout('Vidéos et playlists', ~{::main})}">
+<body>
+<main class="contenu">
+    <h1>Vidéos et playlists</h1>
+    <p class="message" th:if="${message}" th:text="${message}"></p>
+    <p class="erreur" th:if="${erreur}" th:text="${erreur}"></p>
+    <h2>Playlists</h2>
+    <form method="post" th:action="@{/admin/videos/playlists}" class="formulaire">
+        <label>Nom <input name="nom" maxlength="200" required></label>
+        <button type="submit">Créer une playlist</button>
+    </form>
+    <p th:if="${playlists.empty}">Aucune playlist.</p>
+    <ul>
+        <li th:each="playlist : ${playlists.content}">
+            <a th:href="@{/admin/videos/playlists/{id}(id=${playlist.id})}" th:text="${playlist.nom}">Playlist</a>
+            <span th:text="${playlist.active} ? 'Active' : 'Inactive'">Inactive</span>
+            <form method="post" th:action="@{/admin/videos/playlists/{id}/deplacer(id=${playlist.id})}">
+                <button name="direction" value="-1" type="submit" title="Monter" aria-label="Monter">↑</button>
+                <button name="direction" value="1" type="submit" title="Descendre" aria-label="Descendre">↓</button>
+            </form>
+        </li>
+    </ul>
+    <nav class="pagination" th:if="${playlists.totalPages > 1}" aria-label="Pages des playlists">
+        <a th:if="${playlists.hasPrevious()}" th:href="@{/admin/videos(pagePlaylists=${playlists.number - 1},pageVideos=${videos.number})}">Précédent</a>
+        <span th:text="${playlists.number + 1} + ' / ' + ${playlists.totalPages}"></span>
+        <a th:if="${playlists.hasNext()}" th:href="@{/admin/videos(pagePlaylists=${playlists.number + 1},pageVideos=${videos.number})}">Suivant</a>
+    </nav>
+    <h2>Bibliothèque vidéo</h2>
+    <p><a th:href="@{/admin/videos/upload}">Ajouter une vidéo locale</a></p>
+    <form method="post" th:action="@{/admin/videos/youtube}" class="formulaire">
+        <label>Nom <input name="nom" maxlength="200" required></label>
+        <label>Lien YouTube <input name="url" type="url" required></label>
+        <button type="submit">Ajouter le lien</button>
+    </form>
+    <p th:if="${videos.empty}">Aucune vidéo.</p>
+    <ul>
+        <li th:each="video : ${videos.content}">
+            <span th:text="${video.nom}">Vidéo</span>
+            <span th:text="${video.type}">Type</span>
+            <span th:if="${video.type.name() == 'LOCALE'}" th:text="${disponibilites[video.id]} ? 'Disponible' : 'Fichier manquant'">Disponible</span>
+            <a th:if="${video.type.name() == 'LOCALE' and disponibilites[video.id]}" th:href="@{/videos/{id}/telecharger(id=${video.id})}">Télécharger</a>
+            <form method="post" th:action="@{/admin/videos/{id}/supprimer(id=${video.id})}">
+                <label><input type="checkbox" name="confirmation" value="true" required> Confirmer</label>
+                <button type="submit">Supprimer</button>
+            </form>
+        </li>
+    </ul>
+    <nav class="pagination" th:if="${videos.totalPages > 1}" aria-label="Pages des vidéos">
+        <a th:if="${videos.hasPrevious()}" th:href="@{/admin/videos(pagePlaylists=${playlists.number},pageVideos=${videos.number - 1})}">Précédent</a>
+        <span th:text="${videos.number + 1} + ' / ' + ${videos.totalPages}"></span>
+        <a th:if="${videos.hasNext()}" th:href="@{/admin/videos(pagePlaylists=${playlists.number},pageVideos=${videos.number + 1})}">Suivant</a>
+    </nav>
+    <p><a th:href="@{/admin}">Retour à l'administration</a></p>
+</main>
+</body>
+</html>

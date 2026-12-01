@@ -12,6 +12,10 @@ import com.alexgit95.ludalex.parties.Participation;
 import com.alexgit95.ludalex.parties.Partie;
 import com.alexgit95.ludalex.parties.TokenFinPartie;
 import com.alexgit95.ludalex.reglages.Reglage;
+import com.alexgit95.ludalex.videos.EntreePlaylist;
+import com.alexgit95.ludalex.videos.JetonUploadVideo;
+import com.alexgit95.ludalex.videos.Playlist;
+import com.alexgit95.ludalex.videos.Video;
 
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -42,7 +46,8 @@ final class FormatSauvegarde {
     /** Toute entité JPA doit figurer dans l'une de ces deux listes (vérifié par un test). */
     static final Set<Class<?>> ENTITES_EXPORTEES = Set.of(Joueur.class, Jeu.class, Pret.class, Partie.class,
             Participation.class, Equipe.class, CopieImage.class, Reglage.class);
-    static final Set<Class<?>> ENTITES_EXCLUES = Set.of(TokenFinPartie.class);
+        static final Set<Class<?>> ENTITES_EXCLUES = Set.of(TokenFinPartie.class, Video.class, Playlist.class,
+            EntreePlaylist.class, JetonUploadVideo.class, JournalRestauration.class);
 
     static final String COMPTEUR_IMAGES = "images";
 

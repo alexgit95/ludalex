@@ -35,6 +35,10 @@ import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.JoueurDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.ParticipationDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.PartieDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.PretDto;
+import com.alexgit95.ludalex.videos.EntreePlaylist;
+import com.alexgit95.ludalex.videos.JetonUploadVideo;
+import com.alexgit95.ludalex.videos.Playlist;
+import com.alexgit95.ludalex.videos.Video;
 
 import jakarta.persistence.EntityManager;
 
@@ -60,7 +64,19 @@ public class ImportDonnees {
 
     @Transactional
     public void remplacer(ZipFile zip) {
-        supprimerTout();
+        remplacerInterne(zip, null);
+    }
+
+    @Transactional
+    public void remplacer(ZipFile zip, String journalId) {
+        if (journalId == null || !java.util.UUID.fromString(journalId).toString().equals(journalId)) {
+            throw new IllegalArgumentException("Identifiant de restauration invalide");
+        }
+        remplacerInterne(zip, journalId);
+    }
+
+    private void remplacerInterne(ZipFile zip, String journalId) {
+        supprimerTout(journalId != null);
 
         Map<Long, Long> joueurs = new HashMap<>();
         Map<Long, Long> jeux = new HashMap<>();
@@ -138,6 +154,9 @@ public class ImportDonnees {
             lire(zip, FormatSauvegarde.REGLAGES, DonneesSauvegarde.ReglageDto.class,
                     d -> persister(new Reglage(d.cle(), d.valeur()), compteur));
         }
+        if (journalId != null) {
+            em.persist(new JournalRestauration(journalId));
+        }
         em.flush();
         em.clear();
         if (publieur != null) {
@@ -146,7 +165,13 @@ public class ImportDonnees {
     }
 
     /** Ordre inverse des dépendances ; les tokens de fin de partie ne sont jamais restaurés. */
-    private void supprimerTout() {
+    private void supprimerTout(boolean supprimerVideos) {
+        if (supprimerVideos) {
+            for (Class<?> type : new Class<?>[] { EntreePlaylist.class, Playlist.class, Video.class,
+                    JetonUploadVideo.class }) {
+                em.createQuery("delete from " + type.getSimpleName()).executeUpdate();
+            }
+        }
         for (Class<?> type : new Class<?>[] { CopieImage.class, TokenFinPartie.class, Participation.class, Equipe.class,
                 Partie.class, Pret.class, Jeu.class, Joueur.class, Reglage.class }) {
             em.createQuery("delete from " + type.getSimpleName()).executeUpdate();

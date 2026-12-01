@@ -2,6 +2,135 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [13.3.0] - 2026-12-01
+
+### Added
+- Diffusion vidéo pendant une partie en cours : extrait vidéo, puis intermède de N tours complets de la rotation de partie (confrontation, historique du jeu, historique global), puis reprise. La vidéo courante et sa position sont partagées avec la veille ; les durées de phase sont propres au contexte (`affichage-videos.js` : contexte `veille`/`partie`, `RotationVideo.recommencerPhase`). Au démarrage d'une partie, fondu audio puis intermède immédiat ; pause et fin de partie interrompent la vidéo avec fondu.
+- Réglages `PARTIE_VIDEO_EXTRAIT_MINUTES` (10, de 1 à 120), `PARTIE_INTERMEDE_TOURS` (2, de 1 à 10), `PARTIE_SON_ACTIF` (booléen, désactivé), `PARTIE_QR_TAILLE_POURCENT` (20, de 10 à 60), `PARTIE_QR_VISIBLE_SECONDES` (5, de 1 à 60) et `PARTIE_QR_CACHE_SECONDES` (15, de 0 à 300) ; ils sont exposés dans `EtatAffichage.ParametresPartie`, la signature `EN_COURS` et les `data-*` de `#rotation`, et s'appliquent à chaud.
+- Petit QR de fin de partie en surimpression de la vidéo (même lien et même token que la rotation), clignotant, de taille réglable en `vmin` (`--taille-qr`, classes `qr-compact`/`qr-cache`).
+- Lecture muette des vidéos pendant une partie sauf réglage de son activé ; la barre d'espace passe à la vidéo suivante aussi pendant la vidéo d'une partie.
+- Administration des réglages : thèmes (Statistiques, Veille vidéo, Partie en cours), explication, unité, défaut et bornes pour chaque réglage, cases à cocher pour les réglages à deux états (`ReglageCle` : groupe, description, unité, booléen).
+
+### Changed
+- La rotation de partie n'affiche plus d'images du diaporama tant qu'une vidéo est lisible (repli sur les images sinon) ; elle repart de la confrontation à chaque intermède.
+- Le réglage `VIDEO_REPRISE_SUIVANTE` est présenté comme une case à cocher (valeur stockée inchangée : 0 ou 1). Cache PWA `ludalex-statique-13.3.0`.
+
+## [13.2.0] - 2026-11-30
+
+### Added
+- Veille sans images pendant la diffusion vidéo : si une playlist active contient une vidéo (`LecturePlaylistService.videosDisponibles`, `EtatAffichage.videosActives`), la pause entre deux extraits n'affiche que la galerie des dernières parties et le QR de lancement permanent (`affichage.js`, classe `stats-seules`) ; repli sur le diaporama si aucune vidéo n'est lisible (`data-repli-images`).
+- Réglages `VIDEO_REPRISE_SUIVANTE` (0 reprendre, 1 vidéo suivante ; 0 par défaut) appliqué au retour après la veille ou une partie, et `VIDEO_FONDU_SECONDES` (2, de 0 à 10).
+- La barre d'espace passe à la vidéo suivante pendant la lecture vidéo de l'écran Affichage.
+- Fondu audio d'ouverture et de fermeture (vidéos locales et YouTube) : fin d'extrait, fin de vidéo et début de partie (remplacement HTMX différé de la durée du fondu).
+
+### Changed
+- La signature de veille et les attributs `data-` de `#veille-rotation` intègrent l'indicateur vidéo et les nouveaux réglages (application à chaud). Cache PWA `ludalex-statique-13.2.0`.
+
+## [13.1.0] - 2026-11-30
+
+### Added
+- Réglages d'administration `VIDEO_EXTRAIT_MINUTES` (10, de 1 à 120) et `VIDEO_VEILLE_MINUTES` (1, de 1 à 60) pour le cycle vidéo de la veille ; ils sont inclus dans la sauvegarde et s'appliquent immédiatement à l'écran ouvert (signature de l'état de veille, `data-extrait-minutes`/`data-veille-minutes`, `RotationVideo.configurer`) en conservant le temps déjà écoulé.
+
+### Changed
+- Le classement des taux de victoire des joueurs est scindé en deux classements, jeux non coopératifs et jeux coopératifs, avec le même minimum de parties appliqué à chacun (`InstantaneStatistiques.Joueurs.classementCooperatif`, requête `joueursParType`). Cache PWA `ludalex-statique-13.1.0`.
+
+## [13.0.0] - 2026-11-30
+
+### Changed
+- Restauration coordonnée des images, vidéos et données avec journal sur les volumes, marqueur transactionnel et reprise après interruption ; les accès sont bloqués pendant le remplacement.
+
+### [BREAKING CHANGE]
+- Ajout de la table `journal_restauration` et nécessité de conserver les volumes d'images et de vidéos pour la reprise. **Migration** : sauvegarder la base et les deux volumes avant déploiement ; Hibernate crée la table. En cas d'échec de récupération, réparer l'accès aux volumes puis redémarrer.
+
+## [12.0.0] - 2026-11-30
+
+### Changed
+- Une restauration réussie supprime les vidéos, playlists et jetons d'upload existants ; l'adresse locale est conservée et l'administration avertit avant confirmation.
+
+### [BREAKING CHANGE]
+- Les playlists et vidéos ne sont pas restaurées depuis le ZIP. **Migration** : télécharger les vidéos individuellement avant toute restauration et conserver séparément leur organisation.
+
+## [11.3.0] - 2026-11-30
+
+### Changed
+- Les vidéos, playlists, jetons et la configuration locale d'upload sont explicitement exclus du ZIP ; les réglages génériques restent exportés.
+
+## [11.2.0] - 2026-11-30
+
+### Changed
+- La position et le temps de lecture survivent aux remplacements HTMX et aux interruptions par une partie ; les lecteurs sont suspendus hors veille. Cache PWA `ludalex-statique-11.2.0`.
+
+## [11.1.0] - 2026-11-30
+
+### Added
+- Lecteurs plein écran pour vidéos locales et YouTube, avec son lorsque le navigateur l'autorise, démarrage manuel et repli pour une vidéo indisponible.
+
+## [11.0.0] - 2026-11-30
+
+### Added
+- Diffusion paginée des playlists actives en veille : dix minutes de lecture effective alternent avec une minute de diaporama.
+
+### [BREAKING CHANGE]
+- Une playlist active interrompt désormais la veille existante pour diffuser ses vidéos. **Migration** : désactiver les playlists pour conserver uniquement le diaporama ; vérifier le son et YouTube sur l'écran Chromium cible.
+
+## [10.0.0] - 2026-11-30
+
+### Added
+- Volume Docker dédié aux vidéos et au réglage local ; port d'upload lié à localhost et désactivé par défaut dans les deux stacks.
+
+### [BREAKING CHANGE]
+- Nouvelle configuration d'upload LAN et nouveau volume persistant. **Migration** : sauvegarder la base et les volumes, définir explicitement l'IP LAN et le port, activer l'entrée et filtrer le port Docker avant utilisation ; aucune modification Cloudflare n'est requise.
+
+## [9.1.0] - 2026-11-30
+
+### Added
+- Dépôt vidéo en flux limité en taille et en espace, avec délai d'inactivité, concurrence bornée, publication atomique et nettoyage des fichiers partiels ; test de transfert de 101 Mio.
+
+## [9.0.0] - 2026-11-30
+
+### Added
+- Entrée HTTP dédiée, désactivée par défaut, réservée au dépôt vidéo par jeton à usage unique ; aucune route applicative ou de fin de partie n'y est exposée.
+
+### [BREAKING CHANGE]
+- Nouvelle exception d'accès local sans JWT Cloudflare pour le seul dépôt vidéo. **Migration** : n'activer cette entrée qu'après isolation du port sur le réseau local et vérification du pare-feu ; aucun changement Cloudflare n'est nécessaire.
+
+## [8.1.0] - 2026-11-30
+
+### Added
+- Administration : configuration persistante de l'IP et du port locaux et génération protégée d'une commande `curl.exe` avec jeton à usage unique ; le port de réception reste à implémenter.
+
+## [8.0.0] - 2026-11-30
+
+### Added
+- Configuration persistante de l'IP privée et du port d'upload, génération de jetons hachés à durée limitée et réservation atomique à usage unique ; l'interface d'émission et l'entrée locale restent en cours de réalisation.
+
+### [BREAKING CHANGE]
+- Ajout de la table des jetons de dépôt vidéo, exclue des sauvegardes. **Migration** : sauvegarder la base avant déploiement ; Hibernate crée la nouvelle table.
+
+## [7.3.0] - 2026-11-30
+
+### Added
+- Administration paginée des playlists et de la bibliothèque : création, activation, ordre, ajout de liens YouTube, disponibilité et suppressions confirmées, avec protection CSRF et Cloudflare Access.
+
+## [7.2.0] - 2026-11-30
+
+### Added
+- Vidéos locales : stockage borné sans analyse du contenu, lecture avec plages HTTP et téléchargement individuel protégé, avec nettoyage des fichiers partiels et en-tête `nosniff`.
+
+## [7.1.0] - 2026-11-30
+
+### Added
+- Services de gestion des playlists et des vidéos locales ou YouTube : ordre, activation, validation des liens et suppression confirmée des références, avec suppression du fichier après commit.
+- Stockage vidéo en flux borné et nettoyage des fichiers temporaires, sans analyse du contenu ; interface d'administration et lecture encore en cours de réalisation.
+
+## [7.0.0] - 2026-11-30
+
+### Added
+- Modèle persistant des vidéos et playlists ordonnées, avec partage des vidéos entre playlists ; ces données sont exclues des exports ZIP.
+
+### [BREAKING CHANGE]
+- Le schéma ajoute les tables vidéo et playlist. **Migration** : sauvegarder la base avant déploiement ; Hibernate crée les nouvelles tables. La gestion et la lecture des vidéos restent en cours de réalisation.
+
 ## [6.0.0] - 2026-11-18
 
 ### Added

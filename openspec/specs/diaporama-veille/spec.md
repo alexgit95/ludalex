@@ -2,15 +2,13 @@
 
 ## Purpose
 Diaporama de veille embarqué affiché lorsqu'aucune partie n'est active.
-
 ## Requirements
-
 ### Requirement: Diaporama de veille
-Lorsqu'aucune partie n'est en cours ou en pause, l'écran Affichage SHALL présenter un diaporama en boucle d'images embarquées, sélectionnées selon l'orientation de la fenêtre, avec un fondu entre les images. S'il existe des parties terminées, le diaporama SHALL être interrompu par la galerie des cinq dernières parties après un nombre aléatoire de deux à cinq affichages d'image. Chaque image et chaque passage de la galerie SHALL durer dix secondes.
+Lorsqu'aucune partie n'est en cours ou en pause, l'écran Affichage SHALL présenter un diaporama en boucle d'images embarquées, sélectionnées selon l'orientation de la fenêtre, avec un fondu entre les images. S'il existe des parties terminées, le diaporama SHALL être interrompu par la galerie des cinq dernières parties après un nombre aléatoire de deux à cinq affichages d'image. Chaque image et chaque passage de la galerie SHALL durer dix secondes. Si une playlist vidéo est active, cette rotation SHALL être alternée avec les créneaux vidéo selon la spécification des playlists ; en l'absence de vidéo lisible, elle SHALL continuer normalement.
 
 #### Scenario: Aucune partie
 - **WHEN** aucune partie n'est active
-- **THEN** l'écran affiche le diaporama avec un fondu entre les images adaptées à l'orientation
+- **THEN** l'écran affiche le diaporama avec un fondu entre les images adaptées à l'orientation, pendant la phase de veille existante
 
 #### Scenario: Lancement d'une partie
 - **WHEN** une partie est lancée pendant le diaporama
@@ -87,3 +85,19 @@ Pendant la veille, le système SHALL afficher sur le premier affichage d'image p
 #### Scenario: Rotation de l'écran
 - **WHEN** l'orientation change pendant une image de veille
 - **THEN** le choix de l'image s'adapte sans compter un nouvel affichage ni changer la visibilité du QR
+
+### Requirement: Veille réduite aux statistiques pendant la diffusion vidéo
+Par exception aux exigences du diaporama d'images, lorsque des vidéos de playlists actives sont lisibles, la veille SHALL ne pas afficher d'images, SHALL afficher la vue des dernières parties lorsque l'historique n'est pas vide et SHALL afficher le QR de lancement en permanence au lieu de l'alterner une fois sur deux.
+
+#### Scenario: QR permanent
+- **WHEN** la phase de veille s'affiche pendant la diffusion vidéo
+- **THEN** le QR de lancement reste visible pendant toute la phase
+
+#### Scenario: Repli sur les images
+- **WHEN** aucune vidéo n'est lisible
+- **THEN** le diaporama d'images et l'alternance du QR s'appliquent comme avant
+
+#### Scenario: Historique modifié pendant la veille
+- **WHEN** une partie se termine ou l'historique change pendant la veille sans images
+- **THEN** la vue des dernières parties est mise à jour sans rechargement
+

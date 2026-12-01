@@ -9,7 +9,9 @@
 
     <th:block th:switch="${etat.type.name()}">
 
-        <div th:case="'EN_COURS'" class="rotation" id="rotation" th:with="pres=${etat.presentation}">
+        <div th:case="'EN_COURS'" class="rotation" id="rotation" th:with="pres=${etat.presentation}"
+             th:style="'--taille-qr:' + ${etat.partie.qrTaillePourcent} + 'vmin'"
+             th:attr="data-extrait-minutes=${etat.partie.extraitMinutes},data-intermede-tours=${etat.partie.intermedeTours},data-son=${etat.partie.son},data-qr-visible=${etat.partie.qrVisibleSecondes},data-qr-cache=${etat.partie.qrCacheSecondes},data-videos=${etat.videosActives},data-reprise-suivante=${etat.repriseSuivante},data-fondu-secondes=${etat.fonduSecondes}">
         <section class="partie-en-cours" data-vue="combat">
             <img th:if="${etat.vue.jeu.image != null}" class="fond-jeu" th:src="${etat.vue.jeu.image.url}"
                   th:attr="data-secours=${copiesImages[etat.vue.jeu.image.url]}"
@@ -118,7 +120,8 @@
             </th:block>
         </section>
 
-        <div th:case="*" id="veille-rotation" class="veille-rotation">
+        <div th:case="*" id="veille-rotation" class="veille-rotation"
+             th:attr="data-extrait-minutes=${etat.extraitMinutes},data-veille-minutes=${etat.veilleMinutes},data-videos=${etat.videosActives},data-reprise-suivante=${etat.repriseSuivante},data-fondu-secondes=${etat.fonduSecondes}">
         <section class="veille vue-diaporama" data-vue="image">
             <div id="diaporama" class="diaporama" th:attr="data-images=${#strings.listJoin(etat.images, '|')}">
                 <div class="couche"></div>

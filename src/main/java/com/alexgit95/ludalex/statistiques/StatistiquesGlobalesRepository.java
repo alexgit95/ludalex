@@ -41,6 +41,9 @@ public class StatistiquesGlobalesRepository {
     public record JoueurResultat(String nom, long parties, long victoires, long jeux) {
     }
 
+    public record JoueurResultatType(String nom, boolean cooperatif, long parties, long victoires) {
+    }
+
     public record RecordScore(String jeu, int maximum, double moyenne, long scores) {
     }
 
@@ -196,6 +199,16 @@ public class StatistiquesGlobalesRepository {
                 + "where p.statut = :terminee and j.anonymise = false and p.datePartie between :debut and :fin "
                 + "group by j.id, j.nom", debut, fin).getResultList().stream()
                 .map(l -> new JoueurResultat((String) l[0], nombre(l[1]), nombre(l[2]), nombre(l[3]))).toList();
+    }
+
+    /** Parties et victoires par joueur et par type de jeu (coopératif ou non). */
+    public List<JoueurResultatType> joueursParType(LocalDate debut, LocalDate fin) {
+        return sur("select j.nom, g.cooperatif, count(pa), sum(case when pa.gagnant = true then 1 else 0 end) "
+                + "from Participation pa join pa.partie p join p.jeu g join pa.joueur j "
+                + "where p.statut = :terminee and j.anonymise = false and p.datePartie between :debut and :fin "
+                + "group by j.id, j.nom, g.cooperatif", debut, fin).getResultList().stream()
+                .map(l -> new JoueurResultatType((String) l[0], (Boolean) l[1], nombre(l[2]), nombre(l[3])))
+                .toList();
     }
 
     public List<RecordScore> recordsScores(LocalDate debut, LocalDate fin, int limite) {

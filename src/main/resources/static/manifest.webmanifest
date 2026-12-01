@@ -1,6 +1,7 @@
 {
   "name": "LUDALEX",
   "short_name": "LUDALEX",
+  "version": "13.3.0",
   "description": "Gestion de ludothèque personnelle",
   "lang": "fr",
   "start_url": "/",

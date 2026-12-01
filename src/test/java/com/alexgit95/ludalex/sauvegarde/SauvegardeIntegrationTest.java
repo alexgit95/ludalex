@@ -33,6 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import com.alexgit95.ludalex.images.ImageSource;
 import com.alexgit95.ludalex.images.StockageImages;
@@ -50,6 +52,13 @@ import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.TokenFinPartie;
 import com.alexgit95.ludalex.reglages.Reglage;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.Manifeste;
+import com.alexgit95.ludalex.videos.EntreePlaylist;
+import com.alexgit95.ludalex.videos.JetonUploadVideo;
+import com.alexgit95.ludalex.videos.Playlist;
+import com.alexgit95.ludalex.videos.Video;
+import com.alexgit95.ludalex.videos.StockageVideos;
+import com.alexgit95.ludalex.videos.ConfigurationUploadVideo;
+import com.alexgit95.ludalex.videos.JetonUploadVideoService;
 
 import jakarta.persistence.EntityManager;
 
@@ -63,6 +72,20 @@ import jakarta.persistence.EntityManager;
 class SauvegardeIntegrationTest {
 
     private static final Path VOLUME = Path.of("target/test-sauvegarde/volume").toAbsolutePath();
+    private static final Path VOLUME_VIDEO = creerVolumeVideo();
+
+    @DynamicPropertySource
+    static void volumeVideo(DynamicPropertyRegistry registre) {
+        registre.add("ludalex.videos.repertoire", VOLUME_VIDEO::toString);
+    }
+
+    private static Path creerVolumeVideo() {
+        try {
+            return Files.createTempDirectory("ludalex-sauvegarde-videos-");
+        } catch (IOException exception) {
+            throw new java.io.UncheckedIOException(exception);
+        }
+    }
 
     @Autowired
     private EntityManager em;
@@ -83,6 +106,9 @@ class SauvegardeIntegrationTest {
     private ImportDonnees importDonnees;
     @Autowired private CopieImageRepository copies;
     @Autowired private CoordinationImages coordination;
+    @Autowired private StockageVideos stockageVideos;
+    @Autowired private ConfigurationUploadVideo configurationVideo;
+    @Autowired private JetonUploadVideoService jetonsVideo;
 
     @TempDir
     Path dossier;
@@ -309,7 +335,8 @@ class SauvegardeIntegrationTest {
 
     private void viderBase() {
         tx.executeWithoutResult(s -> {
-            for (String entite : List.of("CopieImage", "TokenFinPartie", "Participation", "Equipe", "Partie", "Pret", "Jeu",
+                for (String entite : List.of("EntreePlaylist", "Playlist", "Video", "JetonUploadVideo", "JournalRestauration",
+                    "CopieImage", "TokenFinPartie", "Participation", "Equipe", "Partie", "Pret", "Jeu",
                     "Joueur", "Reglage")) {
                 em.createQuery("delete from " + entite).executeUpdate();
             }
@@ -512,6 +539,94 @@ class SauvegardeIntegrationTest {
         }
 
         assertThat(instantane()).isEqualTo(avant);
+    }
+
+    @Test
+    void importeAvecMarqueurEtSupprimeLesDonneesVideoDansLaMemeTransaction() throws IOException {
+        creerDonnees();
+        Path archive = dossier.resolve("archive.zip");
+        Files.write(archive, exporter());
+        tx.executeWithoutResult(statut -> {
+            Playlist playlist = new Playlist("Veille", true, 0);
+            Video video = new Video("Vidéo", Video.Type.YOUTUBE, "abcdefghijk");
+            em.persist(playlist);
+            em.persist(video);
+            em.persist(new EntreePlaylist(playlist, video, 0));
+            em.persist(new JetonUploadVideo("f".repeat(64), "Film", "mp4", Instant.now().plusSeconds(60)));
+        });
+        String id = UUID.randomUUID().toString();
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            importDonnees.remplacer(zip, id);
+        }
+        assertThat(compter("Playlist")).isZero();
+        assertThat(compter("Video")).isZero();
+        assertThat(compter("EntreePlaylist")).isZero();
+        assertThat(compter("JetonUploadVideo")).isZero();
+        JournalRestauration journal = tx.execute(statut -> em.find(JournalRestauration.class, id));
+        assertThat(journal).isNotNull();
+    }
+
+    @Test
+    void annuleLaSuppressionVideoEtLeMarqueurSiLImportEchoue() throws IOException {
+        creerDonnees();
+        tx.executeWithoutResult(statut -> em.persist(new Playlist("Conservée", true, 0)));
+        Path archive = ArchiveDeTest.valide()
+                .modifier("donnees/participations.json", "\"joueurId\":9002", "\"joueurId\":9999").ecrire(dossier);
+        String id = UUID.randomUUID().toString();
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            assertThatThrownBy(() -> importDonnees.remplacer(zip, id)).isInstanceOf(IllegalStateException.class);
+        }
+        assertThat(compter("Playlist")).isEqualTo(1);
+        JournalRestauration journal = tx.execute(statut -> em.find(JournalRestauration.class, id));
+        assertThat(journal).isNull();
+    }
+
+    @Test
+    void exclutLesVideosDuZipEtLesSupprimeLorsDUneRestaurationReussie() throws IOException {
+        creerDonnees();
+        String fichier = stockageVideos.enregistrer(new ByteArrayInputStream("contenu vidéo".getBytes(StandardCharsets.UTF_8)), "mp4");
+        configurationVideo.enregistrer("192.168.1.20", 8182);
+        String jeton = jetonsVideo.generer("Jeton privé", "mp4");
+        tx.executeWithoutResult(statut -> {
+            Playlist playlist = new Playlist("Playlist privée", true, 0);
+            Video video = new Video("Vidéo privée", Video.Type.LOCALE, fichier);
+            em.persist(playlist);
+            em.persist(video);
+            em.persist(new EntreePlaylist(playlist, video, 0));
+        });
+        byte[] archive = exporter();
+        Map<String, byte[]> contenu = lireZip(archive);
+        assertThat(contenu.keySet()).noneMatch(nom -> nom.contains("video") || nom.contains("playlist"));
+        String json = contenu.entrySet().stream().filter(entree -> entree.getKey().endsWith(".json"))
+                .map(entree -> new String(entree.getValue(), StandardCharsets.UTF_8)).collect(Collectors.joining());
+        assertThat(json).doesNotContain("Playlist privée", "Vidéo privée", jeton, fichier, "192.168.1.20");
+
+        restauration.restaurer(new ByteArrayInputStream(archive));
+
+        assertThat(compter("Playlist")).isZero();
+        assertThat(compter("Video")).isZero();
+        assertThat(compter("EntreePlaylist")).isZero();
+        assertThat(compter("JetonUploadVideo")).isZero();
+        assertThat(compter("JournalRestauration")).isZero();
+        assertThat(VOLUME_VIDEO.resolve(fichier)).doesNotExist();
+        assertThat(configurationVideo.lire()).contains(new ConfigurationUploadVideo.Adresse("192.168.1.20", 8182));
+    }
+
+    @Test
+    void conserveLesVideosSiLaValidationDuZipEchoue() throws IOException {
+        String fichier = stockageVideos.enregistrer(new ByteArrayInputStream(new byte[] { 1, 2, 3 }), "webm");
+        tx.executeWithoutResult(statut -> {
+            Playlist playlist = new Playlist("Conservée", true, 0);
+            Video video = new Video("Conservée", Video.Type.LOCALE, fichier);
+            em.persist(playlist);
+            em.persist(video);
+            em.persist(new EntreePlaylist(playlist, video, 0));
+        });
+        assertThatThrownBy(() -> restauration.restaurer(new ByteArrayInputStream(new byte[] { 1, 2, 3 })))
+                .isInstanceOf(SauvegardeInvalideException.class);
+        assertThat(compter("Playlist")).isEqualTo(1);
+        assertThat(compter("Video")).isEqualTo(1);
+        assertThat(VOLUME_VIDEO.resolve(fichier)).exists();
     }
 
     @Test

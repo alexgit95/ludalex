@@ -4,6 +4,8 @@
     var minuteur = null;
     var zoneCourante = null;
     var changerOrientation = null;
+    var actualiserVeille = null;
+    var redemarrerRotation = null;
 
     // Session Cloudflare expirée ou réseau coupé : on recharge la page entière pour que Cloudflare redemande la connexion
     document.addEventListener('htmx:afterRequest', function (evenement) {
@@ -28,6 +30,8 @@
             minuteur = null;
         }
         changerOrientation = null;
+        actualiserVeille = null;
+        redemarrerRotation = null;
         var conteneur = document.getElementById('diaporama');
         if (!conteneur) {
             return;
@@ -43,20 +47,85 @@
         var racine = rotation || veille;
         var vues = racine ? Array.from(racine.querySelectorAll('[data-vue]')) : [];
         var qrLancement = veille ? veille.querySelector('.qr-lancement') : null;
-        var ordre = rotation ? ['combat', 'image'] : [];
-        if (rotation && rotation.querySelector('[data-vue="jeu"]')) {
-            ordre.push('jeu', 'image');
-        }
-        if (rotation && rotation.querySelector('[data-vue="global"]')) {
-            ordre.push('global', 'image');
-        }
+        var ordre = [];
         var position = 0;
         var imagesAffichees = 1;
         var imagesDepuisGalerie = 1;
         var prochainRecapitulatif = 2 + Math.floor(Math.random() * 4);
         var vueVeille = 'image';
 
+        function sansImages() {
+            return !!racine && racine.dataset.videos === 'true' && racine.dataset.repliImages !== 'true';
+        }
+
+        // Rotation de partie : une image du diaporama entre chaque vue, sauf quand une vidéo est lisible
+        function construireOrdre() {
+            var liste = [];
+            ['combat', 'jeu', 'global'].forEach(function (nom) {
+                if (nom === 'combat' || rotation.querySelector('[data-vue="' + nom + '"]')) {
+                    liste.push(nom);
+                    if (!sansImages()) {
+                        liste.push('image');
+                    }
+                }
+            });
+            return liste;
+        }
+        if (rotation) {
+            ordre = construireOrdre();
+        }
+
+        function actualiserRotation() {
+            var courante = ordre[position];
+            ordre = construireOrdre();
+            var index = ordre.indexOf(courante);
+            if (index >= 0) {
+                position = index;
+            } else {
+                position = Math.min(position, ordre.length - 1);
+                afficherVue(ordre[position]);
+            }
+        }
+
+        // Veille entre deux extraits vidéo : statistiques et QR de lancement permanent, sans image
+        function appliquerStatistiques() {
+            var galerie = veille.querySelector('[data-vue="global"]');
+            veille.classList.add('stats-seules');
+            couches.forEach(function (couche) {
+                couche.classList.remove('visible');
+                couche.style.backgroundImage = '';
+            });
+            suivante = null;
+            vues.forEach(function (vue) {
+                vue.hidden = vue.dataset.vue !== (galerie ? 'global' : 'image');
+            });
+            vide.hidden = !!galerie;
+            if (qrLancement) {
+                qrLancement.hidden = false;
+            }
+        }
+
+        function actualiserMode() {
+            if (rotation) {
+                actualiserRotation();
+                return;
+            }
+            if (!veille) {
+                return;
+            }
+            if (sansImages()) {
+                appliquerStatistiques();
+            } else if (veille.classList.contains('stats-seules')) {
+                veille.classList.remove('stats-seules');
+                vueVeille = 'image';
+                afficherVue('image');
+            }
+        }
+
         function afficherImage(avancer, changement) {
+            if (sansImages()) {
+                return;
+            }
             var mode = window.matchMedia('(orientation: portrait)').matches ? 'portrait' : 'paysage';
             var selection = images.filter(function (url) {
                 var nom = url.substring(url.lastIndexOf('/') + 1);
@@ -114,8 +183,16 @@
         };
         if (veille) {
             afficherImage(false, false);
+            actualiserMode();
         }
-        minuteur = setInterval(function () {
+        actualiserVeille = actualiserMode;
+        function avancer() {
+            if (veille) {
+                actualiserMode();
+                if (sansImages()) {
+                    return;
+                }
+            }
             if (rotation) {
                 position = (position + 1) % ordre.length;
                 afficherVue(ordre[position]);
@@ -137,11 +214,39 @@
                     qrLancement.hidden = imagesAffichees % 2 === 0;
                 }
             }
-        }, 10000);
+        }
+
+        function demarrerMinuteur() {
+            if (minuteur !== null) {
+                clearInterval(minuteur);
+            }
+            minuteur = setInterval(avancer, 10000);
+        }
+        demarrerMinuteur();
+
+        // Début d'un intermède de partie : la rotation repart de la confrontation, au rythme des tours comptés
+        redemarrerRotation = function () {
+            if (!rotation) {
+                return;
+            }
+            position = 0;
+            afficherVue(ordre[0]);
+            demarrerMinuteur();
+        };
     }
 
     document.addEventListener('DOMContentLoaded', demarrerAffichage);
     document.addEventListener('htmx:afterSettle', demarrerAffichage);
+    document.addEventListener('ludalex:veille-modifiee', function () {
+        if (actualiserVeille) {
+            actualiserVeille();
+        }
+    });
+    document.addEventListener('ludalex:intermede', function () {
+        if (redemarrerRotation) {
+            redemarrerRotation();
+        }
+    });
     window.matchMedia('(orientation: portrait)').addEventListener('change', function () {
         if (changerOrientation) {
             changerOrientation();
