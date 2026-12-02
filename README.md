@@ -16,7 +16,10 @@ En veille, les playlists actives sont jouées dans l'ordre : des extraits de lec
 
 **Veille sans images.** Tant qu'au moins une playlist active contient une vidéo, la pause entre deux extraits n'affiche plus d'images : seules la galerie des dernières parties et le QR de lancement (permanent) sont visibles (titre LUDALEX et QR s'il n'y a aucun historique). Si aucune vidéo n'est lisible, ou si les playlists actives sont vides, le diaporama d'images revient comme avant.
 
-**Retour de la vidéo.** Le réglage *Retour de la vidéo* (**Admin > Réglages**) choisit, après la pause de veille ou après une partie, entre reprendre la vidéo à sa position (défaut) et passer à la vidéo suivante de la playlist depuis son début.
+**Retour de la vidéo.** Le réglage *Au retour de la vidéo* (**Admin > Réglages**, liste de choix) définit, après la pause de veille ou après une partie, l'un des trois modes suivants :
+- *Reprendre* (défaut) : la vidéo interrompue reprend à sa position ;
+- *Suivante* : la vidéo interrompue est abandonnée, la suivante de la playlist démarre depuis son début ;
+- *Tour de playlist* : la suivante démarre, et chaque vidéo reprend là où elle s'était arrêtée quand le tour de playlist revient sur elle (position mémorisée par entrée de playlist ; une vidéo terminée ou sautée à la barre d'espace repart du début ; positions perdues au rechargement de la page).
 
 **Barre d'espace.** Sur l'écran Affichage, pendant la lecture d'une vidéo (en veille comme pendant une partie), la barre d'espace passe à la vidéo suivante ; elle est sans effet pendant l'intermède de partie, la pause, la victoire ou la pause de veille. Si le focus est dans le lecteur YouTube, la touche peut être captée par YouTube (le focus est rendu automatiquement au document quand c'est possible).
 
@@ -131,7 +134,7 @@ Vue globale en chiffres et diagrammes (barres, anneaux, calendrier de chaleur, c
 La page **Admin > Réglages** regroupe les réglages par thème (Statistiques, Veille vidéo, Partie en cours) avec, pour chacun, une explication de son effet, son unité, sa valeur par défaut et ses bornes ; un réglage à deux états est une case à cocher. Tous sont modifiables et rétablissables :
 
 - **Statistiques** : jeu dormant (6 mois sans partie), nombre minimal de parties aux classements (5), prêt long (30 jours).
-- **Veille vidéo** : durée d'un extrait (10 minutes, de 1 à 120), durée de la veille entre deux extraits (1 minute, de 1 à 60), au retour de la vidéo passer à la suivante (décoché : reprendre à la position) et durée du fondu audio (2 secondes, de 0 à 10) ; ces deux derniers s'appliquent aussi pendant une partie.
+- **Veille vidéo** : durée d'un extrait (10 minutes, de 1 à 120), durée de la veille entre deux extraits (1 minute, de 1 à 60), au retour de la vidéo (reprendre à la position, vidéo suivante ou tour de playlist) et durée du fondu audio (2 secondes, de 0 à 10) ; ces deux derniers s'appliquent aussi pendant une partie.
 - **Partie en cours** : durée d'un extrait (10 minutes, de 1 à 120), intermède (2 tours, de 1 à 10), son des vidéos (désactivé), taille du QR en surimpression (20 %, de 10 à 60), QR visible (5 secondes, de 1 à 60) et QR caché (15 secondes, de 0 à 300).
 
 Ils sont stockés dans la table générique `reglage` (seules les valeurs modifiées) et inclus dans la sauvegarde et la restauration.

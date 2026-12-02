@@ -106,9 +106,9 @@ class AffichageServiceTest {
 
         assertThat(etat.type()).isEqualTo(EtatAffichage.Type.VEILLE);
         assertThat(etat.images()).containsExactly("/diaporama/a.svg", "/diaporama/b.svg");
-        assertThat(etat.signature()).isEqualTo("VEILLE:0:10:1:false:false:2");
+        assertThat(etat.signature()).isEqualTo("VEILLE:0:10:1:false:reprendre:2");
         assertThat(etat.videosActives()).isFalse();
-        assertThat(etat.repriseSuivante()).isFalse();
+        assertThat(etat.reprise()).isEqualTo("reprendre");
         assertThat(etat.fonduSecondes()).isEqualTo(2);
         assertThat(etat.extraitMinutes()).isEqualTo(10);
         assertThat(etat.veilleMinutes()).isEqualTo(1);
@@ -126,16 +126,29 @@ class AffichageServiceTest {
         EtatAffichage avecVideos = service.etat(ORIGINE, false);
         when(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).thenReturn(1);
         EtatAffichage suivante = service.etat(ORIGINE, false);
+        when(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).thenReturn(2);
+        EtatAffichage tour = service.etat(ORIGINE, false);
         when(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).thenReturn(0);
         EtatAffichage sansFondu = service.etat(ORIGINE, false);
 
         assertThat(avecVideos.videosActives()).isTrue();
         assertThat(avecVideos.images()).containsExactly("/diaporama/a.svg", "/diaporama/b.svg");
         assertThat(avecVideos.signature()).isNotEqualTo(avant);
-        assertThat(suivante.repriseSuivante()).isTrue();
+        assertThat(suivante.reprise()).isEqualTo("suivante");
         assertThat(suivante.signature()).isNotEqualTo(avecVideos.signature());
+        assertThat(tour.reprise()).isEqualTo("tour");
+        assertThat(tour.signature()).isNotEqualTo(suivante.signature());
         assertThat(sansFondu.fonduSecondes()).isZero();
-        assertThat(sansFondu.signature()).isNotEqualTo(suivante.signature());
+        assertThat(sansFondu.signature()).isNotEqualTo(tour.signature());
+    }
+
+    @Test
+    void unModeDeRepriseInconnuRepliSurReprendre() {
+        assertThat(EtatAffichage.modeReprise(-1)).isEqualTo("reprendre");
+        assertThat(EtatAffichage.modeReprise(3)).isEqualTo("reprendre");
+        assertThat(EtatAffichage.modeReprise(0)).isEqualTo("reprendre");
+        assertThat(EtatAffichage.modeReprise(1)).isEqualTo("suivante");
+        assertThat(EtatAffichage.modeReprise(2)).isEqualTo("tour");
     }
 
     @Test
@@ -196,7 +209,7 @@ class AffichageServiceTest {
         EtatAffichage etat = service.etat(ORIGINE, false);
 
         assertThat(etat.videosActives()).isTrue();
-        assertThat(etat.repriseSuivante()).isFalse();
+        assertThat(etat.reprise()).isEqualTo("reprendre");
         assertThat(etat.fonduSecondes()).isEqualTo(2);
         assertThat(etat.partie()).isEqualTo(new EtatAffichage.ParametresPartie(12, 3, true, 22, 7, 0));
     }

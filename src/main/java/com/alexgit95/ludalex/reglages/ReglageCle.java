@@ -1,5 +1,6 @@
 package com.alexgit95.ludalex.reglages;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -29,10 +30,14 @@ public enum ReglageCle {
                     + "deux extraits vidéo.",
             "minutes", 1, 1, 60, false),
     VIDEO_REPRISE_SUIVANTE("affichage.video-reprise-suivante", Groupe.VEILLE_VIDEO,
-            "Au retour de la vidéo : passer à la vidéo suivante",
-            "Veille et partie. Décoché : la vidéo interrompue reprend à sa position. Coché : la vidéo suivante "
-                    + "de la playlist démarre depuis son début.",
-            "", 0, 0, 1, true),
+            "Au retour de la vidéo",
+            "Veille et partie. Comportement quand la vidéo revient après la veille ou après une partie.",
+            "", 0, 0, 2, false,
+            new Choix("Reprendre", "la vidéo interrompue reprend à sa position."),
+            new Choix("Suivante", "la vidéo interrompue est abandonnée, la suivante de la playlist démarre depuis "
+                    + "son début."),
+            new Choix("Tour de playlist", "la suivante démarre, et chaque vidéo reprend là où elle s'était arrêtée "
+                    + "quand le tour de playlist revient sur elle ; une vidéo terminée repart du début.")),
     VIDEO_FONDU_SECONDES("affichage.video-fondu-secondes", Groupe.VEILLE_VIDEO,
             "Fondu audio des vidéos (secondes)",
             "Veille et partie. Durée du fondu progressif du volume à l'ouverture d'une vidéo et avant chaque "
@@ -69,6 +74,10 @@ public enum ReglageCle {
                     + "0 le laisse affiché en permanence.",
             "secondes", 15, 0, 300, false);
 
+    /** Une valeur possible d'un réglage à choix (la valeur stockée est son rang), avec son explication. */
+    public record Choix(String libelle, String explication) {
+    }
+
     /** Thème d'affichage des réglages dans l'administration. */
     public enum Groupe {
         STATISTIQUES("Statistiques"), VEILLE_VIDEO("Veille vidéo"), PARTIE_EN_COURS("Partie en cours");
@@ -93,9 +102,10 @@ public enum ReglageCle {
     private final int min;
     private final int max;
     private final boolean booleen;
+    private final List<Choix> choix;
 
     ReglageCle(String cle, Groupe groupe, String libelle, String description, String unite, int defaut, int min,
-            int max, boolean booleen) {
+            int max, boolean booleen, Choix... choix) {
         this.cle = cle;
         this.groupe = groupe;
         this.libelle = libelle;
@@ -105,6 +115,12 @@ public enum ReglageCle {
         this.min = min;
         this.max = max;
         this.booleen = booleen;
+        this.choix = List.of(choix);
+    }
+
+    /** Valeurs possibles d'un réglage saisi par une liste de choix (vide pour un nombre ou une case à cocher). */
+    public List<Choix> choix() {
+        return choix;
     }
 
     public String cle() {

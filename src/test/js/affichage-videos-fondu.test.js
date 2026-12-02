@@ -111,7 +111,7 @@ test('un seul passage à la vidéo suivante pendant la recherche', async () => {
 });
 
 test('reprend la même vidéo au retour d une partie par défaut', async () => {
-    const env = creer({ fonduSecondes: '0', repriseSuivante: 'false' });
+    const env = creer({ fonduSecondes: '0', reprise: 'reprendre' });
     env.document.emettre('DOMContentLoaded');
     await attendre();
     env.document.emettre('htmx:beforeSwap', partie());
@@ -124,7 +124,7 @@ test('reprend la même vidéo au retour d une partie par défaut', async () => {
 });
 
 test('passe à la vidéo suivante au retour d une partie si le réglage le demande', async () => {
-    const env = creer({ fonduSecondes: '0', repriseSuivante: 'true' });
+    const env = creer({ fonduSecondes: '0', reprise: 'suivante' });
     env.document.emettre('DOMContentLoaded');
     await attendre();
     env.document.emettre('htmx:beforeSwap', partie());
@@ -138,7 +138,7 @@ test('passe à la vidéo suivante au retour d une partie si le réglage le deman
 });
 
 test('passe à la vidéo suivante après la phase de veille si le réglage le demande', async () => {
-    const env = creer({ fonduSecondes: '0', repriseSuivante: 'true' });
+    const env = creer({ fonduSecondes: '0', reprise: 'suivante' });
     env.document.emettre('DOMContentLoaded');
     await attendre();
     env.avancer(10 * 60000);
@@ -156,7 +156,7 @@ test('reprend la même vidéo après la phase de veille par défaut', async () =
 });
 
 test('un remplacement de veille à veille ne change pas de vidéo même avec le réglage suivante', async () => {
-    const env = creer({ fonduSecondes: '0', repriseSuivante: 'true' });
+    const env = creer({ fonduSecondes: '0', reprise: 'suivante' });
     env.document.emettre('DOMContentLoaded');
     await attendre();
     env.document.emettre('htmx:beforeSwap', { detail: { target: { id: 'zone-affichage' }, shouldSwap: true,

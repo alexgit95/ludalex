@@ -42,6 +42,9 @@ class ReglagesAdminControllerTest {
                 .andExpect(content().string(containsString("name=\"VIDEO_EXTRAIT_MINUTES\"")))
                 .andExpect(content().string(containsString("name=\"VIDEO_VEILLE_MINUTES\"")))
                 .andExpect(content().string(containsString("name=\"VIDEO_REPRISE_SUIVANTE\"")))
+                .andExpect(content().string(containsString("<option value=\"2\"")))
+                .andExpect(content().string(containsString("Tour de playlist")))
+                .andExpect(content().string(containsString("la vidéo interrompue reprend à sa position")))
                 .andExpect(content().string(containsString("name=\"VIDEO_FONDU_SECONDES\"")))
                 .andExpect(content().string(containsString("name=\"PARTIE_INTERMEDE_TOURS\"")))
                 .andExpect(content().string(containsString("name=\"PARTIE_QR_TAILLE_POURCENT\"")))
@@ -65,6 +68,7 @@ class ReglagesAdminControllerTest {
         valeurs.put("PRET_LONG_JOURS", "30");
         valeurs.put("VIDEO_EXTRAIT_MINUTES", "10");
         valeurs.put("VIDEO_VEILLE_MINUTES", "1");
+        valeurs.put("VIDEO_REPRISE_SUIVANTE", "0");
         valeurs.put("VIDEO_FONDU_SECONDES", "2");
         valeurs.put("PARTIE_VIDEO_EXTRAIT_MINUTES", "10");
         valeurs.put("PARTIE_INTERMEDE_TOURS", "2");
@@ -82,10 +86,10 @@ class ReglagesAdminControllerTest {
     @Test
     void enregistreUneValeurValideEtLaRetabli() throws Exception {
         mvc.perform(formulaireComplet("JEU_DORMANT_MOIS", "9", "VIDEO_EXTRAIT_MINUTES", "15",
-                "VIDEO_VEILLE_MINUTES", "2", "VIDEO_REPRISE_SUIVANTE", "1", "VIDEO_FONDU_SECONDES", "0"))
+                "VIDEO_VEILLE_MINUTES", "2", "VIDEO_REPRISE_SUIVANTE", "2", "VIDEO_FONDU_SECONDES", "0"))
                 .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/reglages"));
         assertThat(reglages.valeur(ReglageCle.JEU_DORMANT_MOIS)).isEqualTo(9);
-        assertThat(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).isEqualTo(1);
+        assertThat(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE)).isEqualTo(2);
         assertThat(reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES)).isZero();
         assertThat(reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES)).isEqualTo(15);
         assertThat(reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES)).isEqualTo(2);

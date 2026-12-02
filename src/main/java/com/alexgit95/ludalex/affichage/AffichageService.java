@@ -74,7 +74,7 @@ public class AffichageService {
         }
         int extrait = reglages.valeur(ReglageCle.VIDEO_EXTRAIT_MINUTES);
         int veille = reglages.valeur(ReglageCle.VIDEO_VEILLE_MINUTES);
-        boolean suivante = reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE) == 1;
+        String suivante = EtatAffichage.modeReprise(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE));
         int fondu = reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES);
         boolean videos = lecture.videosDisponibles();
         return new EtatAffichage(EtatAffichage.Type.VEILLE, null, null, List.of(), false, diaporama.urls(),
@@ -93,7 +93,7 @@ public class AffichageService {
         String clair = nouveauToken ? qr.regenerer(partie) : qr.obtenir(partie);
         String svg = codeQr.svg(origine + "/fin/" + clair);
         boolean videos = lecture.videosDisponibles();
-        boolean suivante = reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE) == 1;
+        String suivante = EtatAffichage.modeReprise(reglages.valeur(ReglageCle.VIDEO_REPRISE_SUIVANTE));
         int fondu = reglages.valeur(ReglageCle.VIDEO_FONDU_SECONDES);
         EtatAffichage.ParametresPartie parametres = new EtatAffichage.ParametresPartie(
                 reglages.valeur(ReglageCle.PARTIE_VIDEO_EXTRAIT_MINUTES),

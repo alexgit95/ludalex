@@ -22,7 +22,11 @@ public class ReglagesAdminController {
 
     /** Une ligne du formulaire ; {@code valeur} est la saisie à réafficher en cas d'erreur. */
     public record LigneReglage(String nom, String libelle, String description, String unite, boolean booleen,
-            String valeur, int defaut, int min, int max, String erreur) {
+            String valeur, int defaut, int min, int max, String erreur, List<ReglageCle.Choix> choix) {
+
+        public boolean aChoix() {
+            return !choix.isEmpty();
+        }
 
         /** Vrai si la case d'un réglage booléen doit être cochée. */
         public boolean coche() {
@@ -82,7 +86,8 @@ public class ReglagesAdminController {
             for (ReglageCle cle : ReglageCle.values()) {
                 if (cle.groupe() == groupe) {
                     lignes.add(new LigneReglage(cle.name(), cle.libelle(), cle.description(), cle.unite(),
-                            cle.booleen(), saisies.get(cle), cle.defaut(), cle.min(), cle.max(), erreurs.get(cle)));
+                            cle.booleen(), saisies.get(cle), cle.defaut(), cle.min(), cle.max(), erreurs.get(cle),
+                            cle.choix()));
                 }
             }
             groupes.add(new GroupeReglages(groupe.titre(), lignes));

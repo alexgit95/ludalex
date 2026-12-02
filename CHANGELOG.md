@@ -2,6 +2,15 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [13.5.0] - 2026-12-02
+
+### Added
+- Mode de reprise vidéo « tour de playlist » (valeur 2 du réglage `VIDEO_REPRISE_SUIVANTE`) : la vidéo suivante démarre au retour de la veille ou d'une partie, et chaque vidéo reprend là où elle s'était arrêtée quand le tour de playlist revient sur elle. Positions mémorisées côté navigateur (`affichage-videos.js`), par entrée de playlist ; une vidéo terminée, en erreur ou sautée à la barre d'espace repart de 0 ; positions perdues au rechargement complet. YouTube reprend via `playerVars.start`.
+- `ReglageCle.Choix` : réglage à liste de choix, affiché dans l'administration avec l'explication de chaque mode.
+
+### Changed
+- Réglage `VIDEO_REPRISE_SUIVANTE` : liste de choix 0 (reprendre), 1 (suivante), 2 (tour de playlist) à la place de la case à cocher ; les valeurs 0 et 1 déjà enregistrées gardent leur sens. `EtatAffichage.repriseSuivante` (booléen) devient `reprise` (`reprendre`, `suivante`, `tour`) et `data-reprise-suivante` devient `data-reprise`. Cache PWA `ludalex-statique-13.5.0`.
+
 ## [13.4.0] - 2026-12-01
 
 ### Added

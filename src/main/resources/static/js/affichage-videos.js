@@ -18,7 +18,9 @@
     var erreurs = new Set();
     var suspendu = false;
     var fonduMs = 2000;
-    var repriseSuivante = false;
+    var repriseMode = 'reprendre';
+    // Positions (secondes) par entrée de playlist, mode 'tour' ; perdues au rechargement complet
+    var positions = {};
     var volumeActuel = 1;
     var fondu = null;
     var minuteurFondu = null;
@@ -421,11 +423,37 @@
         conteneurYoutube.replaceChildren();
     }
 
-    function suivant() {
+    // Position à mémoriser pour la vidéo interrompue ; rien si elle est quasi terminée ou inconnue
+    function positionCourante() {
+        var temps;
+        var duree;
+        if (actuelle && actuelle.type === 'LOCALE') {
+            temps = local.currentTime;
+            duree = local.duration;
+        } else if (lecteurYoutube && typeof lecteurYoutube.getCurrentTime === 'function') {
+            temps = lecteurYoutube.getCurrentTime();
+            duree = typeof lecteurYoutube.getDuration === 'function' ? lecteurYoutube.getDuration() : NaN;
+        }
+        if (!(temps > 0) || (isFinite(duree) && duree - temps < 1)) {
+            return null;
+        }
+        return temps;
+    }
+
+    // memoriser : retour après la veille ou une partie en mode 'tour' ; sinon (fin, erreur, saut) la position est oubliée
+    function suivant(memoriser) {
         if (!enDiffusion() || cycle.phase !== 'video' || recherche) {
             return;
         }
         var apres = actuelle ? actuelle.entreeId : curseur;
+        if (actuelle) {
+            var position = memoriser === true ? positionCourante() : null;
+            if (position === null) {
+                delete positions[actuelle.entreeId];
+            } else {
+                positions[actuelle.entreeId] = position;
+            }
+        }
         curseur = apres;
         actuelle = null;
         detruireLecteur();
@@ -451,11 +479,15 @@
                 return;
             }
             actuelle = video;
+            var debut = repriseMode === 'tour' ? positions[video.entreeId] : undefined;
             if (video.type === 'LOCALE') {
                 local.src = video.source;
+                if (debut > 0) {
+                    local.currentTime = debut;
+                }
                 jouer();
             } else if (video.type === 'YOUTUBE') {
-                creerYoutube(video);
+                creerYoutube(video, debut);
             } else {
                 echec();
             }
@@ -516,7 +548,7 @@
         return chargementYoutube;
     }
 
-    function creerYoutube(video) {
+    function creerYoutube(video, debut) {
         var identite = {};
         identiteYoutube = identite;
         afficherLecteur();
@@ -527,9 +559,13 @@
             }
             var cible = document.createElement('div');
             conteneurYoutube.replaceChildren(cible);
+            var variables = { autoplay: 0, playsinline: 1, controls: 1, origin: window.location.origin };
+            if (debut > 0) {
+                variables.start = Math.floor(debut);
+            }
             lecteurYoutube = new window.YT.Player(cible, {
                 videoId: video.source,
-                playerVars: { autoplay: 0, playsinline: 1, controls: 1, origin: window.location.origin },
+                playerVars: variables,
                 events: {
                     onReady: function () {
                         if (identiteYoutube === identite && actuelle && actuelle.entreeId === video.entreeId) {
@@ -600,7 +636,7 @@
             fonduMs = enPartie && !sonActif ? 0 : duree * 1000;
         }
         if (element) {
-            repriseSuivante = donnees.repriseSuivante === 'true';
+            repriseMode = donnees.reprise === 'suivante' || donnees.reprise === 'tour' ? donnees.reprise : 'reprendre';
             if (repli) {
                 signalerRepli(true);
             }
@@ -629,8 +665,8 @@
             masquerZone();
             lancerVeille();
         } else if (actuelle) {
-            if (retourVideo === true && repriseSuivante) {
-                suivant();
+            if (retourVideo === true && repriseMode !== 'reprendre') {
+                suivant(repriseMode === 'tour');
             } else {
                 jouer();
             }

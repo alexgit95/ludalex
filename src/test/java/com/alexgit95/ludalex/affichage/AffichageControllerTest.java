@@ -183,7 +183,7 @@ class AffichageControllerTest {
         assertThat(html).contains("id=\"rotation\"").contains("--taille-qr:20vmin")
                 .contains("data-extrait-minutes=\"10\"").contains("data-intermede-tours=\"2\"")
                 .contains("data-son=\"false\"").contains("data-qr-visible=\"5\"").contains("data-qr-cache=\"15\"")
-                .contains("data-videos=\"false\"").contains("data-reprise-suivante=\"false\"")
+                .contains("data-videos=\"false\"").contains("data-reprise=\"reprendre\"")
                 .contains("data-fondu-secondes=\"2\"");
     }
 

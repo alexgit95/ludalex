@@ -13,7 +13,15 @@ import com.alexgit95.ludalex.reglages.ReglageCle;
  */
 public record EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
         List<String> images, String signature, int extraitMinutes, int veilleMinutes, boolean videosActives,
-        boolean repriseSuivante, int fonduSecondes, ParametresPartie partie) {
+        String reprise, int fonduSecondes, ParametresPartie partie) {
+
+    /** Modes de reprise de la vidéo transmis à l'écran, dans l'ordre des valeurs du réglage. */
+    private static final List<String> MODES_REPRISE = List.of("reprendre", "suivante", "tour");
+
+    /** Mode de reprise correspondant à la valeur du réglage (repli sur {@code reprendre}). */
+    public static String modeReprise(int valeur) {
+        return valeur >= 0 && valeur < MODES_REPRISE.size() ? MODES_REPRISE.get(valeur) : MODES_REPRISE.get(0);
+    }
 
     /** Réglages de la diffusion vidéo pendant une partie en cours. */
     public record ParametresPartie(int extraitMinutes, int intermedeTours, boolean son, int qrTaillePourcent,
@@ -36,14 +44,14 @@ public record EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur>
 
     public EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
             List<String> images, String signature, int extraitMinutes, int veilleMinutes, boolean videosActives,
-            boolean repriseSuivante, int fonduSecondes) {
+            String reprise, int fonduSecondes) {
         this(type, vue, qrSvg, vainqueurs, defaite, images, signature, extraitMinutes, veilleMinutes, videosActives,
-                repriseSuivante, fonduSecondes, ParametresPartie.defauts());
+                reprise, fonduSecondes, ParametresPartie.defauts());
     }
 
     public EtatAffichage(Type type, VuePartie vue, String qrSvg, List<Joueur> vainqueurs, boolean defaite,
             List<String> images, String signature, int extraitMinutes, int veilleMinutes) {
-        this(type, vue, qrSvg, vainqueurs, defaite, images, signature, extraitMinutes, veilleMinutes, false, false,
+        this(type, vue, qrSvg, vainqueurs, defaite, images, signature, extraitMinutes, veilleMinutes, false, "reprendre",
                 ReglageCle.VIDEO_FONDU_SECONDES.defaut());
     }
 

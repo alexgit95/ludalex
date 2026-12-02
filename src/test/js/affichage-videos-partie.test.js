@@ -159,8 +159,8 @@ test('une partie qui démarre pendant une vidéo lance l intermède puis reprend
 });
 
 test('au retour de l intermède de partie, la vidéo suivante démarre si le réglage le demande', async () => {
-    const env = creer('veille', { veille: { repriseSuivante: 'true' },
-        partie: { intermedeTours: '1', repriseSuivante: 'true' }, vues: ['combat'] });
+    const env = creer('veille', { veille: { reprise: 'suivante' },
+        partie: { intermedeTours: '1', reprise: 'suivante' }, vues: ['combat'] });
     env.document.emettre('DOMContentLoaded');
     await attendre();
     env.basculer('partie', '<div id="rotation"></div>');

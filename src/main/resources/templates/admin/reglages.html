@@ -13,14 +13,25 @@
                     <span th:text="${ligne.libelle}">Libellé</span>
                     <input th:if="${ligne.booleen}" type="checkbox" value="1" th:name="${ligne.nom}"
                            th:checked="${ligne.coche}">
-                    <input th:unless="${ligne.booleen}" type="number" inputmode="numeric" required
+                    <select th:if="${ligne.aChoix}" th:name="${ligne.nom}">
+                        <option th:each="choix, etat : ${ligne.choix}" th:value="${etat.index}"
+                                th:selected="${ligne.valeur == #strings.toString(etat.index)}"
+                                th:text="${choix.libelle}">Reprendre</option>
+                    </select>
+                    <input th:unless="${ligne.booleen or ligne.aChoix}" type="number" inputmode="numeric" required
                            th:name="${ligne.nom}" th:value="${ligne.valeur}" th:min="${ligne.min}" th:max="${ligne.max}">
                     <span th:if="${!ligne.booleen and !#strings.isEmpty(ligne.unite)}" th:text="${ligne.unite}">unité</span>
                 </label>
                 <p class="aide" th:text="${ligne.description}">Explication</p>
+                <ul class="aide" th:if="${ligne.aChoix}">
+                    <li th:each="choix : ${ligne.choix}"><strong th:text="${choix.libelle}">Mode</strong> : <span
+                            th:text="${choix.explication}">explication</span></li>
+                </ul>
+                <p class="aide" th:if="${ligne.aChoix}">Par défaut : <span
+                        th:text="${ligne.choix[ligne.defaut].libelle}">Reprendre</span></p>
                 <p class="aide" th:if="${ligne.booleen}">Par défaut : <span
                         th:text="${ligne.defaut == 1 ? 'coché' : 'décoché'}">décoché</span></p>
-                <p class="aide" th:unless="${ligne.booleen}">Par défaut : <span th:text="${ligne.defaut}">6</span>
+                <p class="aide" th:unless="${ligne.booleen or ligne.aChoix}">Par défaut : <span th:text="${ligne.defaut}">6</span>
                     (de <span th:text="${ligne.min}">1</span> à <span th:text="${ligne.max}">120</span>)</p>
                 <p class="erreur" th:if="${ligne.erreur != null}" th:text="${ligne.erreur}"></p>
             </div>
