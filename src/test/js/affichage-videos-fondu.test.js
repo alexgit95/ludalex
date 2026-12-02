@@ -19,12 +19,14 @@ function creer(dataset = {}, reponse = () => ({ entreeId: 1, type: 'LOCALE', sou
     let compteur = 0;
     const local = new Cible();
     local.volume = 1;
+    local.style = {};
     local.pause = () => local.emettre('pause');
     local.play = () => { local.emettre('playing'); return Promise.resolve(); };
     local.removeAttribute = () => {};
     local.load = () => {};
     const youtube = new Cible();
     youtube.replaceChildren = () => {};
+    youtube.style = {};
     const demarrer = new Cible();
     demarrer.hidden = true;
     const document = new Cible();
@@ -60,7 +62,7 @@ function creer(dataset = {}, reponse = () => ({ entreeId: 1, type: 'LOCALE', sou
         }
         horloge.t = cible;
     }
-    return { document, elements, veille, local, demandes, ajax, avancer };
+    return { document, elements, veille, local, youtube, demandes, ajax, avancer, contexte };
 }
 
 function espace() {
@@ -258,4 +260,55 @@ test('retire le repli dès qu une vidéo est lue', async () => {
     env.avancer(60000);
     await attendre();
     assert.equal(env.veille.dataset.repliImages, 'false');
+});
+
+test('fondu visuel : l image suit le volume à l ouverture', async () => {
+    const env = creer({ fonduSecondes: '2' });
+    env.document.emettre('DOMContentLoaded');
+    await attendre();
+    assert.ok(Number(env.local.style.opacity) < 0.1);
+    env.avancer(1000);
+    assert.ok(Number(env.local.style.opacity) > 0.3 && Number(env.local.style.opacity) < 0.7);
+    env.avancer(1100);
+    assert.equal(env.local.style.opacity, '1');
+    assert.equal(env.youtube.style.opacity, '1');
+});
+
+test('fondu visuel : l image s efface avant la fin de l extrait', async () => {
+    const env = creer({ fonduSecondes: '2' });
+    env.document.emettre('DOMContentLoaded');
+    await attendre();
+    env.avancer(2100);
+    env.avancer(10 * 60000 - 2100 - 1000);
+    assert.ok(Number(env.local.style.opacity) < 1 && Number(env.local.style.opacity) > 0);
+    env.avancer(1000);
+    assert.equal(env.local.style.opacity, '0');
+});
+
+test('fondu visuel : image opaque quand la durée vaut zéro', async () => {
+    const env = creer({ fonduSecondes: '0' });
+    env.document.emettre('DOMContentLoaded');
+    await attendre();
+    assert.equal(env.local.style.opacity, '1');
+});
+
+test('fondu visuel : aucun fondu image avec le mouvement réduit', async () => {
+    const env = creer({ fonduSecondes: '2' });
+    env.contexte.window.matchMedia = () => ({ matches: true });
+    env.document.emettre('DOMContentLoaded');
+    await attendre();
+    assert.equal(env.local.style.opacity, '1');
+    env.avancer(1000);
+    assert.equal(env.local.style.opacity, '1');
+});
+
+test('fondu visuel : le saut à la barre espace recommence en fondu d ouverture', async () => {
+    const env = creer({ fonduSecondes: '2' });
+    env.document.emettre('DOMContentLoaded');
+    await attendre();
+    env.avancer(2100);
+    assert.equal(env.local.style.opacity, '1');
+    env.document.emettre('keydown', espace());
+    await attendre();
+    assert.ok(Number(env.local.style.opacity) < 0.1);
 });

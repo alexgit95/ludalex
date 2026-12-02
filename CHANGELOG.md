@@ -2,6 +2,14 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [13.6.0] - 2026-12-02
+
+### Added
+- Fondu visuel des vidéos (locales et YouTube) : l'opacité des lecteurs suit la courbe du fondu audio (`fixerOpacite` dans `affichage-videos.js`), à l'ouverture et avant fin d'extrait, fin de vidéo, début, pause ou fin de partie. La zone garde son fond uni. Pas de fondu d'image si la durée vaut 0, en partie sans son ou avec `prefers-reduced-motion` ; le saut à la barre d'espace reste franc en sortie.
+
+### Changed
+- Réglage `VIDEO_FONDU_SECONDES` : libellé et explication « Fondu audio et vidéo » (clé et valeurs inchangées). Cache PWA `ludalex-statique-13.6.0`.
+
 ## [13.5.0] - 2026-12-02
 
 ### Added

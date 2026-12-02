@@ -39,9 +39,10 @@ public enum ReglageCle {
             new Choix("Tour de playlist", "la suivante démarre, et chaque vidéo reprend là où elle s'était arrêtée "
                     + "quand le tour de playlist revient sur elle ; une vidéo terminée repart du début.")),
     VIDEO_FONDU_SECONDES("affichage.video-fondu-secondes", Groupe.VEILLE_VIDEO,
-            "Fondu audio des vidéos (secondes)",
-            "Veille et partie. Durée du fondu progressif du volume à l'ouverture d'une vidéo et avant chaque "
-                    + "coupure (fin d'extrait, fin de vidéo, début, pause ou fin de partie). 0 désactive le fondu.",
+            "Fondu audio et vidéo des vidéos (secondes)",
+            "Veille et partie. Durée du fondu progressif du volume et de l'image à l'ouverture d'une vidéo et avant "
+                    + "chaque coupure (fin d'extrait, fin de vidéo, début, pause ou fin de partie). 0 désactive le "
+                    + "fondu.",
             "secondes", 2, 0, 10, false),
     PARTIE_VIDEO_EXTRAIT_MINUTES("affichage.partie-video-extrait-minutes", Groupe.PARTIE_EN_COURS,
             "Durée d'un extrait vidéo pendant une partie (minutes)",

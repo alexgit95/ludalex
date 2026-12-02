@@ -139,8 +139,20 @@
         return contexte() !== null;
     }
 
+    // L'image suit la courbe du volume : le fondu visuel est synchrone du fondu audio
+    function fixerOpacite(valeur) {
+        var reduit = typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        [local, conteneurYoutube].forEach(function (lecteur) {
+            if (lecteur.style) {
+                lecteur.style.opacity = String(reduit ? 1 : valeur);
+            }
+        });
+    }
+
     function fixerVolume(valeur) {
         volumeActuel = valeur;
+        fixerOpacite(valeur);
         if (actuelle && actuelle.type === 'LOCALE') {
             local.volume = valeur;
         } else if (lecteurYoutube && typeof lecteurYoutube.setVolume === 'function') {
