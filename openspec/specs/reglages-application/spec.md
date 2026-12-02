@@ -48,7 +48,7 @@ Le système SHALL exposer comme réglages la durée d'un extrait vidéo en minut
 - **THEN** l'enregistrement est refusé avec un message sur le champ concerné
 
 ### Requirement: Réglages de reprise et de fondu vidéo
-Le système SHALL exposer comme réglages le comportement au retour de la vidéo (0 : reprendre à la position interrompue, valeur par défaut ; 1 : passer à la vidéo suivante depuis son début ; 2 : tour de playlist, la suivante démarre et chaque vidéo reprend à sa position mémorisée au retour du tour) et la durée du fondu audio en secondes (2 par défaut, de 0 à 10, 0 désactivant le fondu). Les valeurs 0 et 1 déjà enregistrées SHALL conserver leur sens. Une modification SHALL s'appliquer à l'écran d'affichage ouvert sans rechargement ni perte de position de lecture.
+Le système SHALL exposer comme réglages le comportement au retour de la vidéo (0 : reprendre à la position interrompue, valeur par défaut ; 1 : passer à la vidéo suivante depuis son début ; 2 : tour de playlist, la suivante démarre et chaque vidéo reprend à sa position mémorisée au retour du tour) et la durée du fondu des vidéos en secondes (2 par défaut, de 0 à 10, 0 désactivant le fondu), qui s'applique à la fois au volume et à l'image. Les valeurs 0 et 1 déjà enregistrées SHALL conserver leur sens. Une modification SHALL s'appliquer à l'écran d'affichage ouvert sans rechargement ni perte de position de lecture.
 
 #### Scenario: Valeurs par défaut
 - **WHEN** aucun de ces réglages n'a été enregistré
@@ -69,6 +69,10 @@ Le système SHALL exposer comme réglages le comportement au retour de la vidéo
 #### Scenario: Valeur existante conservée
 - **WHEN** la valeur 1 était enregistrée avant la mise à jour
 - **THEN** le comportement reste « suivante » sans mémorisation de position
+
+#### Scenario: Fondu image et son
+- **WHEN** l'utilisateur affiche la page des réglages
+- **THEN** le réglage de fondu indique qu'il s'applique au volume et à l'image
 
 ### Requirement: Réglages de la vidéo pendant une partie
 Le système SHALL exposer comme réglages dédiés à la partie en cours : la durée d'un extrait vidéo en minutes (10 par défaut, de 1 à 120), la durée de l'intermède en tours complets de rotation (2 par défaut, de 1 à 10), le son pendant une partie (booléen, désactivé par défaut), la taille du QR en surimpression en pourcentage de la plus petite dimension de l'écran (20 par défaut, de 10 à 60), la durée de visibilité du QR en secondes (5 par défaut, de 1 à 60) et sa durée de masquage en secondes (15 par défaut, de 0 à 300, 0 le rendant permanent). Une modification SHALL s'appliquer à l'écran d'affichage ouvert sans rechargement ni perte de position de lecture.
