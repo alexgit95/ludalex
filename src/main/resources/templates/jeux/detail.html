@@ -56,6 +56,42 @@
         </table>
     </section>
 
+    <section class="prets-recus" aria-label="Prêts reçus">
+        <h2>Prêt reçu</h2>
+        <div th:if="${fiche.empruntRecuEnCours != null}">
+            <p>
+                Prêté par <strong th:text="${fiche.empruntRecuEnCours.preteur}">Marie</strong>
+                depuis le <span th:text="${#temporals.format(fiche.empruntRecuEnCours.datePret, 'dd/MM/yyyy')}">01/01/2026</span>.
+            </p>
+            <button type="button" th:attr="hx-get=@{/jeux/{id}/retour-emprunt-recu(id=${fiche.jeu.id})}"
+                    hx-target="#zone-retour-emprunt-recu" hx-swap="innerHTML">Enregistrer le retour</button>
+        </div>
+        <div th:if="${fiche.empruntRecuEnCours == null}">
+            <p th:if="${fiche.historiqueEmpruntsRecus.empty}">Jeu de la ludothèque.</p>
+            <p th:unless="${fiche.historiqueEmpruntsRecus.empty}">
+                Dernier prêt rendu le
+                <span th:text="${#temporals.format(fiche.historiqueEmpruntsRecus[0].dateRetour, 'dd/MM/yyyy')}">01/01/2026</span>.
+            </p>
+            <button type="button" th:attr="hx-get=@{/jeux/{id}/emprunt-recu(id=${fiche.jeu.id})}"
+                    hx-target="#zone-emprunt-recu" hx-swap="innerHTML">Enregistrer un prêt reçu</button>
+        </div>
+        <div id="zone-emprunt-recu"></div>
+        <div id="zone-retour-emprunt-recu"></div>
+
+        <h3>Historique des prêts reçus</h3>
+        <p th:if="${fiche.historiqueEmpruntsRecus.empty}">Aucun prêt reçu enregistré.</p>
+        <table class="historique" th:unless="${fiche.historiqueEmpruntsRecus.empty}">
+            <thead><tr><th>Prêteur</th><th>Reçu le</th><th>Rendu le</th></tr></thead>
+            <tbody>
+            <tr th:each="emprunt : ${fiche.historiqueEmpruntsRecus}">
+                <td th:text="${emprunt.preteur}">Marie</td>
+                <td th:text="${#temporals.format(emprunt.datePret, 'dd/MM/yyyy')}">01/01/2026</td>
+                <td th:text="${emprunt.dateRetour != null} ? ${#temporals.format(emprunt.dateRetour, 'dd/MM/yyyy')} : 'En cours'">En cours</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
     <!-- Statistiques de parties, chargées à la demande -->
     <section id="statistiques" class="statistiques" aria-label="Statistiques"
              th:attr="hx-get=@{/jeux/{id}/statistiques(id=${fiche.jeu.id})}" hx-trigger="load" hx-swap="outerHTML">

@@ -82,6 +82,14 @@ class ValidateurSauvegardeTest {
                 .avec("donnees/reglages.json", reglages);
     }
 
+    private static ArchiveDeTest archiveV5(String empruntsRecus, int compteur) {
+        return ArchiveDeTest.valide()
+                .modifier("manifest.json", "\"formatVersion\":1", "\"formatVersion\":5")
+                .modifier("manifest.json", "\"images\":1", "\"images\":1,\"reglages\":0,\"empruntsRecus\":" + compteur)
+                .avec("donnees/reglages.json", "[]")
+                .avec(FormatSauvegarde.EMPRUNTS_RECUS, empruntsRecus);
+    }
+
     @Test
     void accepteLeFormatV4AvecReglages() {
         ArchiveDeTest archive = archiveV4("[{\"cle\":\"statistiques.jeu-dormant-mois\",\"valeur\":\"12\"},"
@@ -97,6 +105,33 @@ class ValidateurSauvegardeTest {
     void accepteLeFormatV4SansAucunReglage() {
         assertThat(validateur().valider(archiveV4("[]", 0).ecrire(dossier)).manifeste().formatVersion()).isEqualTo(4);
     }
+
+        @Test
+        void accepteLeFormatV5AvecEtSansPretsRecus() {
+        String recu = "[{\"idSauvegarde\":1001,\"jeuId\":7001,\"preteur\":\"Marie\","
+            + "\"datePret\":\"2025-02-01\",\"dateRetour\":null}]";
+
+        ValidateurSauvegarde.Resultat avecPret = validateur().valider(archiveV5(recu, 1).ecrire(dossier));
+        ValidateurSauvegarde.Resultat vide = validateur().valider(archiveV5("[]", 0).ecrire(dossier));
+
+        assertThat(avecPret.manifeste().formatVersion()).isEqualTo(5);
+        assertThat(avecPret.manifeste().compteurs()).containsEntry("empruntsRecus", 1L);
+        assertThat(vide.manifeste().formatVersion()).isEqualTo(5);
+        }
+
+        @Test
+        void refuseLesPretsRecusInvalidesDansUneArchiveV5() {
+        String prefixe = "{\"idSauvegarde\":1001,\"jeuId\":7001,";
+        refuse(archiveV5("[]", 1), "manifeste (empruntsRecus)");
+        refuse(archiveV5("[]", 0).sans(FormatSauvegarde.EMPRUNTS_RECUS), FormatSauvegarde.EMPRUNTS_RECUS);
+        refuse(archiveV5("[" + prefixe + "\"preteur\":\" \",\"datePret\":\"2025-02-01\",\"dateRetour\":null}]", 1),
+            "Prêteur");
+        refuse(archiveV5("[" + prefixe + "\"preteur\":\"Marie\",\"datePret\":\"2025-02-01\","
+            + "\"dateRetour\":\"2025-01-31\"}]", 1), "précède");
+        refuse(archiveV5("[" + prefixe + "\"preteur\":\"Marie\",\"datePret\":\"2025-02-01\","
+            + "\"dateRetour\":null},{\"idSauvegarde\":1002,\"jeuId\":7001,\"preteur\":\"Paul\","
+            + "\"datePret\":\"2025-02-02\",\"dateRetour\":null}]", 2), "qu'un prêt reçu en cours");
+        }
 
     @Test
     void refuseLesReglagesInvalidesOuIncoherents() {
@@ -115,6 +150,11 @@ class ValidateurSauvegardeTest {
     void refuseUnFichierDeReglagesDansUnFormatAnterieur() {
         refuse(ArchiveDeTest.valide().modifier("manifest.json", "\"formatVersion\":1", "\"formatVersion\":3")
                 .avec("donnees/reglages.json", "[]"), "Entrée inattendue");
+    }
+
+    @Test
+    void refuseUnFichierDePretsRecusDansUnFormatAnterieur() {
+        refuse(ArchiveDeTest.valide().avec(FormatSauvegarde.EMPRUNTS_RECUS, "[]"), "Entrée inattendue");
     }
 
         @Test
@@ -200,8 +240,8 @@ class ValidateurSauvegardeTest {
 
     @Test
     void refuseUneVersionDeFormatInconnue() {
-        refuse(ArchiveDeTest.valide().modifier("manifest.json", "\"formatVersion\":1", "\"formatVersion\":5"),
-            "versions acceptées : [1, 2, 3, 4]");
+        refuse(ArchiveDeTest.valide().modifier("manifest.json", "\"formatVersion\":1", "\"formatVersion\":6"),
+            "versions acceptées : [1, 2, 3, 4, 5]");
     }
 
     @Test

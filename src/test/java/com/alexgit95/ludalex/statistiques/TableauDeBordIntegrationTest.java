@@ -23,6 +23,7 @@ import com.alexgit95.ludalex.images.EntreeImage;
 import com.alexgit95.ludalex.jeux.Jeu;
 import com.alexgit95.ludalex.jeux.JeuSaisie;
 import com.alexgit95.ludalex.jeux.JeuService;
+import com.alexgit95.ludalex.jeux.EmpruntRecuService;
 import com.alexgit95.ludalex.jeux.PretService;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.joueurs.JoueurService;
@@ -57,6 +58,8 @@ class TableauDeBordIntegrationTest {
     @Autowired
     private PretService prets;
     @Autowired
+    private EmpruntRecuService empruntsRecus;
+    @Autowired
     private ReglagesService reglages;
     @Autowired
     private StatistiquesGlobalesRepository depot;
@@ -80,8 +83,8 @@ class TableauDeBordIntegrationTest {
     @BeforeEach
     void preparer() {
         new TransactionTemplate(gestionnaire).executeWithoutResult(s -> {
-            for (String entite : List.of("CopieImage", "TokenFinPartie", "Participation", "Equipe", "Partie", "Pret",
-                    "Jeu", "Joueur", "Reglage")) {
+                for (String entite : List.of("CopieImage", "TokenFinPartie", "Participation", "Equipe", "Partie", "Pret",
+                    "EmpruntRecu", "Jeu", "Joueur", "Reglage")) {
                 em.createQuery("delete from " + entite).executeUpdate();
             }
         });
@@ -113,6 +116,9 @@ class TableauDeBordIntegrationTest {
         prets.preter(catan.getId(), "Voisin", AUJOURDHUI.minusDays(50));
         prets.preter(pandemic.getId(), "Cousine", AUJOURDHUI.minusDays(20));
         prets.retourner(pandemic.getId(), AUJOURDHUI.minusDays(10));
+        empruntsRecus.enregistrer(pandemic.getId(), "Amie", AUJOURDHUI.minusDays(15));
+        empruntsRecus.enregistrer(ancien.getId(), "Voisin", AUJOURDHUI.minusDays(500));
+        empruntsRecus.retourner(ancien.getId(), AUJOURDHUI.minusDays(490));
     }
 
     private StatistiquesGlobalesService nouveauService() {
@@ -143,8 +149,8 @@ class TableauDeBordIntegrationTest {
         assertThat(kpi(stats, "Joueurs actifs").valeur()).isEqualTo("3");
         assertThat(kpi(stats, "Ludothèque").valeur()).isEqualTo("4");
         assertThat(kpi(stats, "Ludothèque").detail()).isEqualTo("dont 1 coopératif");
-        assertThat(kpi(stats, "Valeur").valeur()).contains("90,00");
-        assertThat(kpi(stats, "Valeur").detail()).contains("prix moyen").contains("30,00").contains("1 jeu sans prix");
+        assertThat(kpi(stats, "Valeur").valeur()).contains("40,00");
+        assertThat(kpi(stats, "Valeur").detail()).contains("prix moyen").contains("40,00").contains("1 jeu sans prix");
         assertThat(kpi(stats, "Prêts").valeur()).isEqualTo("1 en cours");
         assertThat(kpi(stats, "Prêts").detail()).isEqualTo("2 sur la période");
         assertThat(kpi(stats, "Série").valeur()).isEqualTo("3 semaines");
@@ -307,10 +313,12 @@ class TableauDeBordIntegrationTest {
         assertThat(stats.ludotheque().sansPrix()).isEqualTo(1);
         assertThat(stats.ludotheque().sansDate()).isEqualTo(1);
         assertThat(stats.ludotheque().plusChers()).extracting(InstantaneStatistiques.Ligne::libelle)
-                .containsExactly("Catan", "Pandemic", "Vieux jeu");
+            .containsExactly("Catan");
         assertThat(stats.ludotheque().achatsParAnnee()).extracting(InstantaneStatistiques.Barre::libelle)
-                .containsExactly("2024", "2025", "2026");
-        assertThat(stats.ludotheque().investissement().total()).isEqualTo(90);
+            .containsExactly("2026");
+        assertThat(stats.ludotheque().investissement().total()).isEqualTo(40);
+        assertThat(depot.ludotheque().jeux()).isEqualTo(4);
+        assertThat(depot.ludotheque().jeuxPossedes()).isEqualTo(2);
 
         assertThat(stats.prets().enCours()).isEqualTo(1);
         assertThat(stats.prets().dureeMoyenne()).isEqualTo("10 jours");
@@ -393,7 +401,7 @@ class TableauDeBordIntegrationTest {
     @Test
     void uneBaseVideDonneDesBlocsVides() {
         new TransactionTemplate(gestionnaire).executeWithoutResult(s -> {
-            for (String entite : List.of("Participation", "Equipe", "Partie", "Pret", "Jeu", "Joueur")) {
+            for (String entite : List.of("Participation", "Equipe", "Partie", "Pret", "EmpruntRecu", "Jeu", "Joueur")) {
                 em.createQuery("delete from " + entite).executeUpdate();
             }
         });

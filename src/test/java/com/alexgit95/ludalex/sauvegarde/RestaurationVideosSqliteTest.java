@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,10 @@ import com.alexgit95.ludalex.videos.PlaylistRepository;
 import com.alexgit95.ludalex.videos.StockageVideos;
 import com.alexgit95.ludalex.videos.Video;
 import com.alexgit95.ludalex.videos.VideoRepository;
+import com.alexgit95.ludalex.jeux.EmpruntRecu;
+import com.alexgit95.ludalex.jeux.EmpruntRecuRepository;
+import com.alexgit95.ludalex.jeux.Jeu;
+import com.alexgit95.ludalex.jeux.JeuRepository;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:sqlite::memory:",
@@ -36,6 +41,8 @@ class RestaurationVideosSqliteTest {
     @Autowired private EntreePlaylistRepository entrees;
     @Autowired private StockageVideos stockage;
     @Autowired private JournalRestaurationRepository journaux;
+    @Autowired private JeuRepository jeux;
+    @Autowired private EmpruntRecuRepository empruntsRecus;
 
     @DynamicPropertySource
     static void volumes(DynamicPropertyRegistry registre) {
@@ -45,6 +52,11 @@ class RestaurationVideosSqliteTest {
 
     @Test
     void restaureUneSauvegardeEtSupprimeLesVideos() throws Exception {
+        Jeu jeu = jeux.save(new Jeu("Jeu emprunté"));
+        EmpruntRecu rendu = new EmpruntRecu(jeu, "Paul", LocalDate.of(2026, 1, 1));
+        rendu.clore(LocalDate.of(2026, 1, 10));
+        empruntsRecus.save(rendu);
+        empruntsRecus.save(new EmpruntRecu(jeu, "Marie", LocalDate.of(2026, 2, 1)));
         String fichier = stockage.enregistrer(new ByteArrayInputStream(new byte[] { 1, 2, 3 }), "mp4");
         Playlist playlist = playlists.save(new Playlist("Veille", true, 0));
         Video video = videos.save(new Video("Vidéo", Video.Type.LOCALE, fichier));
@@ -58,6 +70,12 @@ class RestaurationVideosSqliteTest {
         assertThat(videos.count()).isZero();
         assertThat(entrees.count()).isZero();
         assertThat(journaux.count()).isZero();
+        Jeu restaure = jeux.findAll().stream().filter(existant -> existant.getNom().equals("Jeu emprunté"))
+            .findFirst().orElseThrow();
+            assertThat(empruntsRecus.historique(restaure.getId())).extracting(EmpruntRecu::getPreteur)
+                .containsExactly("Marie", "Paul");
+        assertThat(empruntsRecus.historique(restaure.getId()).get(0).getDateRetour()).isNull();
+        assertThat(empruntsRecus.historique(restaure.getId()).get(1).getDateRetour()).isNotNull();
         assertThat(DOSSIER.resolve("videos").resolve(fichier)).doesNotExist();
     }
 

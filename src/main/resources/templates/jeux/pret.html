@@ -29,5 +29,32 @@
     </form>
 </div>
 
+<div th:fragment="empruntRecu" class="formulaire-pret">
+    <form method="post" th:action="@{/jeux/{id}/emprunter-recu(id=${jeu.id})}" class="formulaire">
+        <label>Prêteur
+            <input type="text" name="preteur" maxlength="100" required>
+        </label>
+        <label>Date du prêt reçu
+            <input type="date" name="datePret" th:value="${aujourdhui}">
+        </label>
+        <p>
+            <button type="submit">Enregistrer le prêt reçu</button>
+            <button type="button" onclick="this.closest('.formulaire-pret').remove()">Annuler</button>
+        </p>
+    </form>
+</div>
+
+<div th:fragment="retourEmpruntRecu" class="formulaire-pret">
+    <form method="post" th:action="@{/jeux/{id}/retourner-emprunt-recu(id=${jeu.id})}" class="formulaire">
+        <label>Date de retour
+            <input type="date" name="dateRetour" th:value="${aujourdhui}">
+        </label>
+        <p>
+            <button type="submit">Enregistrer le retour</button>
+            <button type="button" onclick="this.closest('.formulaire-pret').remove()">Annuler</button>
+        </p>
+    </form>
+</div>
+
 </body>
 </html>

@@ -25,6 +25,7 @@ import org.springframework.util.StringUtils;
 
 import com.alexgit95.ludalex.jeux.Jeu;
 import com.alexgit95.ludalex.jeux.JeuRepository;
+import com.alexgit95.ludalex.jeux.EmpruntRecuRepository;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.joueurs.JoueurRepository;
 
@@ -38,14 +39,16 @@ public class PartieService {
 
     private final PartieRepository parties;
     private final JeuRepository jeux;
+    private final EmpruntRecuRepository empruntsRecus;
     private final JoueurRepository joueurs;
     private final TokenFinPartieRepository tokens;
     private final Clock horloge;
 
-    public PartieService(PartieRepository parties, JeuRepository jeux, JoueurRepository joueurs,
-            TokenFinPartieRepository tokens, Clock horloge) {
+    public PartieService(PartieRepository parties, JeuRepository jeux, EmpruntRecuRepository empruntsRecus,
+            JoueurRepository joueurs, TokenFinPartieRepository tokens, Clock horloge) {
         this.parties = parties;
         this.jeux = jeux;
+        this.empruntsRecus = empruntsRecus;
         this.joueurs = joueurs;
         this.tokens = tokens;
         this.horloge = horloge;
@@ -140,9 +143,13 @@ public class PartieService {
 
     /** Crée (sans la clore) une partie en direct : joueurs actifs, équipes facultatives, aucun résultat. */
     Partie creerEnCours(LancementSaisie lancement) {
-        Jeu jeu = lancement.jeuId() == null ? null : jeux.findById(lancement.jeuId()).orElse(null);
+        Jeu jeu = lancement.jeuId() == null ? null : jeux.trouverPourMiseAJour(lancement.jeuId()).orElse(null);
         if (jeu == null) {
             throw new PartieInvalideException("jeu", "Choisissez un jeu");
+        }
+        if (empruntsRecus.aUnHistorique(jeu.getId())
+                && empruntsRecus.trouverEnCours(jeu.getId()).isEmpty()) {
+            throw new PartieInvalideException("jeu", "Ce jeu a été rendu et n'est plus disponible en partie directe");
         }
         Partie partie = new Partie(jeu, LocalDate.now(horloge));
         partie.setStatut(StatutPartie.EN_COURS);

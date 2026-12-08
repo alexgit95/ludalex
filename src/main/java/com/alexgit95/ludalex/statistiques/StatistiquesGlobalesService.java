@@ -116,7 +116,7 @@ public class StatistiquesGlobalesService {
         String moyenne = ludotheque.avecPrix() == 0 ? "prix moyen indisponible"
                 : "prix moyen " + euros.format(valeur.divide(BigDecimal.valueOf(ludotheque.avecPrix()), 2,
                         RoundingMode.HALF_UP));
-        long sansPrix = ludotheque.jeux() - ludotheque.avecPrix();
+        long sansPrix = ludotheque.jeuxPossedes() - ludotheque.avecPrix();
         List<Kpi> kpis = new ArrayList<>();
         kpis.add(new Kpi("Parties", Long.toString(parties), evolution(parties, precedentes)));
         kpis.add(new Kpi("Jeux joués", jeuxJoues + " / " + ludotheque.jeux(), "jeux distincts / ludothèque"));
@@ -354,8 +354,9 @@ public class StatistiquesGlobalesService {
         List<String> annees = parAnnee.keySet().stream().map(String::valueOf).toList();
         return new Ludotheque(Diagrammes.barres(mois.libelles(), mois.valeurs()),
                 Diagrammes.barres(annees, new ArrayList<>(parAnnee.values())),
-                Diagrammes.courbe(cumuler(euros.valeurs())), plusChers, ludotheque.jeux() - ludotheque.avecPrix(),
-                ludotheque.jeux() - ludotheque.avecDate());
+                Diagrammes.courbe(cumuler(euros.valeurs())), plusChers,
+                ludotheque.jeuxPossedes() - ludotheque.avecPrix(),
+                ludotheque.jeuxPossedes() - ludotheque.avecDate());
     }
 
     // ---- Prêts ----

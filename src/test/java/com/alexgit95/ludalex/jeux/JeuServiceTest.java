@@ -36,6 +36,7 @@ class JeuServiceTest {
 
     private JeuRepository jeux;
     private PretRepository prets;
+    private EmpruntRecuRepository empruntsRecus;
     private ServiceImages images;
     private PartiesJeu parties;
     private JeuService service;
@@ -44,11 +45,12 @@ class JeuServiceTest {
     void preparer() {
         jeux = mock(JeuRepository.class);
         prets = mock(PretRepository.class);
+        empruntsRecus = mock(EmpruntRecuRepository.class);
         images = mock(ServiceImages.class);
         parties = mock(PartiesJeu.class);
         when(jeux.save(any(Jeu.class))).thenAnswer(appel -> appel.getArgument(0));
         when(images.resoudreCouleur(any(), any(), any())).thenCallRealMethod();
-        service = new JeuService(jeux, prets, images, parties, HORLOGE);
+        service = new JeuService(jeux, prets, empruntsRecus, images, parties, HORLOGE);
     }
 
     private static Jeu jeu(long id, String nom) {
@@ -236,6 +238,7 @@ class JeuServiceTest {
                 .hasMessageContaining("parties");
         verify(jeux, never()).delete(any());
         verify(prets, never()).supprimerParJeu(any());
+        verify(empruntsRecus, never()).supprimerParJeu(any());
     }
 
     @Test
@@ -249,6 +252,7 @@ class JeuServiceTest {
         service.supprimer(1L);
 
         verify(prets).supprimerParJeu(1L);
+        verify(empruntsRecus).supprimerParJeu(1L);
         verify(jeux).delete(existant);
         verify(images).remplacer(image, null);
     }
@@ -263,6 +267,7 @@ class JeuServiceTest {
         var page = service.lister(0);
 
         assertThat(page.getContent()).extracting(VignetteJeu::emprunteur).containsExactly(null, "Marie");
+        assertThat(page.getContent()).extracting(VignetteJeu::empruntRecu).containsExactly(null, null);
         verify(prets).emprunteursEnCours(List.of(2L, 1L));
     }
 

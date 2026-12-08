@@ -35,6 +35,7 @@ import com.alexgit95.ludalex.images.ImagesProperties;
 import com.alexgit95.ludalex.images.StockageImages;
 import com.alexgit95.ludalex.images.TypeImage;
 import com.alexgit95.ludalex.jeux.Jeu;
+import com.alexgit95.ludalex.jeux.EmpruntRecu;
 import com.alexgit95.ludalex.jeux.Pret;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.parties.Equipe;
@@ -43,6 +44,7 @@ import com.alexgit95.ludalex.parties.ResultatCooperatif;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.reglages.ReglageCle;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.EquipeDto;
+import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.EmpruntRecuDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.ImageDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.JeuDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.JoueurDto;
@@ -81,8 +83,9 @@ public class ValidateurSauvegarde {
             Set<String> entrees = verifierEntrees(zip);
             Manifeste manifeste = lireManifeste(zip, budget);
             verifierPresenceReglages(manifeste, entrees);
+            verifierPresenceEmpruntsRecus(manifeste, entrees);
             Map<String, Long> imagesDuZip = verifierImages(zip, entrees, budget);
-            Etat etat = verifierDonnees(zip, entrees, budget);
+            Etat etat = verifierDonnees(zip, entrees, budget, manifeste);
             verifierCopies(zip, etat);
             verifierCompteurs(manifeste, etat, imagesDuZip.size());
             long octetsImages = 0;
@@ -191,6 +194,20 @@ public class ValidateurSauvegarde {
         }
     }
 
+    private static void verifierPresenceEmpruntsRecus(Manifeste manifeste, Set<String> entrees) {
+        boolean present = entrees.contains(FormatSauvegarde.EMPRUNTS_RECUS);
+        if (avecEmpruntsRecus(manifeste) && !present) {
+            throw refus("Fichier manquant dans la sauvegarde : " + FormatSauvegarde.EMPRUNTS_RECUS);
+        }
+        if (!avecEmpruntsRecus(manifeste) && present) {
+            throw refus("Entrée inattendue dans la sauvegarde");
+        }
+    }
+
+    private static boolean avecEmpruntsRecus(Manifeste manifeste) {
+        return manifeste.formatVersion() >= FormatSauvegarde.VERSION_EMPRUNTS_RECUS;
+    }
+
     private Map<String, Long> verifierImages(ZipFile zip, Set<String> entrees, Budget budget) throws IOException {
         long max = imagesProprietes.tailleMax().toBytes();
         Map<String, Long> tailles = new HashMap<>();
@@ -240,14 +257,19 @@ public class ValidateurSauvegarde {
         final Map<Long, Long> equipes = new HashMap<>();
         final Set<Long> participations = new HashSet<>();
         final Set<Long> prets = new HashSet<>();
+        final Set<Long> empruntsRecus = new HashSet<>();
+        final Set<Long> jeuxAvecEmpruntRecuEnCours = new HashSet<>();
         final Set<String> reglages = new HashSet<>();
         final Set<String> couples = new HashSet<>();
         final Set<String> uploads = new TreeSet<>();
         final Map<String, String> copies = new HashMap<>();
     }
 
-    private Etat verifierDonnees(ZipFile zip, Set<String> entrees, Budget budget) {
+    private Etat verifierDonnees(ZipFile zip, Set<String> entrees, Budget budget, Manifeste manifeste) {
         for (String fichier : FormatSauvegarde.FICHIERS_DONNEES) {
+            if (fichier.equals(FormatSauvegarde.EMPRUNTS_RECUS) && !avecEmpruntsRecus(manifeste)) {
+                continue;
+            }
             if (!entrees.contains(fichier)) {
                 throw refus("Fichier manquant dans la sauvegarde : " + fichier);
             }
@@ -255,6 +277,9 @@ public class ValidateurSauvegarde {
         Etat etat = new Etat();
         lire(zip, FormatSauvegarde.JOUEURS, JoueurDto.class, budget, d -> joueur(d, etat));
         lire(zip, FormatSauvegarde.JEUX, JeuDto.class, budget, d -> jeu(d, etat));
+        if (avecEmpruntsRecus(manifeste)) {
+            lire(zip, FormatSauvegarde.EMPRUNTS_RECUS, EmpruntRecuDto.class, budget, d -> empruntRecu(d, etat));
+        }
         lire(zip, FormatSauvegarde.PARTIES, PartieDto.class, budget, d -> partie(d, etat));
         lire(zip, FormatSauvegarde.EQUIPES, EquipeDto.class, budget, d -> equipe(d, etat));
         lire(zip, FormatSauvegarde.PARTICIPATIONS, ParticipationDto.class, budget, d -> participation(d, etat));
@@ -350,6 +375,21 @@ public class ValidateurSauvegarde {
         texte(d.emprunteur(), Pret.EMPRUNTEUR_MAX, "Emprunteur");
         date(d.datePret(), true, "Date de prêt");
         date(d.dateRetour(), false, "Date de retour");
+    }
+
+    private void empruntRecu(EmpruntRecuDto d, Etat etat) {
+        identifiantUnique(d.idSauvegarde(), etat.empruntsRecus, "prêt reçu");
+        reference(d.jeuId(), etat.jeux, "jeu d'un prêt reçu");
+        texte(d.preteur(), EmpruntRecu.PRETEUR_MAX, "Prêteur");
+        date(d.datePret(), true, "Date de prêt reçu");
+        date(d.dateRetour(), false, "Date de retour du prêt reçu");
+        if (d.dateRetour() == null) {
+            if (!etat.jeuxAvecEmpruntRecuEnCours.add(d.jeuId())) {
+                throw refus("Un jeu ne peut avoir qu'un prêt reçu en cours");
+            }
+        } else if (LocalDate.parse(d.dateRetour()).isBefore(LocalDate.parse(d.datePret()))) {
+            throw refus("La date de retour du prêt reçu précède la date de prêt");
+        }
     }
 
     // ---- Contrôles unitaires ----
@@ -461,6 +501,9 @@ public class ValidateurSauvegarde {
         attendus.put("equipes", (long) etat.equipes.size());
         attendus.put("participations", (long) etat.participations.size());
         attendus.put("prets", (long) etat.prets.size());
+        if (avecEmpruntsRecus(manifeste)) {
+            attendus.put("empruntsRecus", (long) etat.empruntsRecus.size());
+        }
         if (avecReglages(manifeste)) {
             attendus.put("reglages", (long) etat.reglages.size());
         }

@@ -5,6 +5,7 @@ import java.util.Set;
 
 import com.alexgit95.ludalex.jeux.Jeu;
 import com.alexgit95.ludalex.images.CopieImage;
+import com.alexgit95.ludalex.jeux.EmpruntRecu;
 import com.alexgit95.ludalex.jeux.Pret;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.parties.Equipe;
@@ -20,12 +21,13 @@ import com.alexgit95.ludalex.videos.Video;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Format v4 du ZIP : donnees, images uploadees, copies de secours des URL et reglages. */
+/** Format v5 du ZIP : donnees, images uploadees, copies de secours des URL, reglages et prets recus. */
 final class FormatSauvegarde {
 
-    static final int VERSION = 4;
+    static final int VERSION = 5;
     static final int VERSION_REGLAGES = 4;
-    static final List<Integer> VERSIONS_ACCEPTEES = List.of(1, 2, 3, VERSION);
+    static final int VERSION_EMPRUNTS_RECUS = 5;
+    static final List<Integer> VERSIONS_ACCEPTEES = List.of(1, 2, 3, 4, VERSION);
 
     static final String MANIFESTE = "manifest.json";
     static final String DOSSIER_DONNEES = "donnees/";
@@ -37,15 +39,17 @@ final class FormatSauvegarde {
     static final String EQUIPES = DOSSIER_DONNEES + "equipes.json";
     static final String PARTICIPATIONS = DOSSIER_DONNEES + "participations.json";
     static final String PRETS = DOSSIER_DONNEES + "prets.json";
+    static final String EMPRUNTS_RECUS = DOSSIER_DONNEES + "emprunts_recus.json";
     /** Absent des formats antérieurs à la v4, obligatoire à partir de la v4. */
     static final String REGLAGES = DOSSIER_DONNEES + "reglages.json";
 
     /** Ordre de l'import : chaque fichier ne référence que des fichiers qui le précèdent. */
-    static final List<String> FICHIERS_DONNEES = List.of(JOUEURS, JEUX, PARTIES, EQUIPES, PARTICIPATIONS, PRETS);
+        static final List<String> FICHIERS_DONNEES = List.of(JOUEURS, JEUX, EMPRUNTS_RECUS, PARTIES, EQUIPES,
+            PARTICIPATIONS, PRETS);
 
     /** Toute entité JPA doit figurer dans l'une de ces deux listes (vérifié par un test). */
     static final Set<Class<?>> ENTITES_EXPORTEES = Set.of(Joueur.class, Jeu.class, Pret.class, Partie.class,
-            Participation.class, Equipe.class, CopieImage.class, Reglage.class);
+            EmpruntRecu.class, Participation.class, Equipe.class, CopieImage.class, Reglage.class);
         static final Set<Class<?>> ENTITES_EXCLUES = Set.of(TokenFinPartie.class, Video.class, Playlist.class,
             EntreePlaylist.class, JetonUploadVideo.class, JournalRestauration.class);
 

@@ -25,6 +25,7 @@ import com.alexgit95.ludalex.images.EntreeImage;
 import com.alexgit95.ludalex.jeux.Jeu;
 import com.alexgit95.ludalex.jeux.JeuSaisie;
 import com.alexgit95.ludalex.jeux.JeuService;
+import com.alexgit95.ludalex.jeux.EmpruntRecuService;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.joueurs.JoueurService;
 
@@ -47,6 +48,9 @@ class PartieEnCoursControllerTest {
 
     @Autowired
     private JeuService jeux;
+
+        @Autowired
+        private EmpruntRecuService empruntsRecus;
 
     @Autowired
     private JoueurService joueurs;
@@ -128,6 +132,20 @@ class PartieEnCoursControllerTest {
                 .andExpect(content().string(containsString("Terminer la partie")))
                 .andExpect(content().string(containsString("Mettre en pause")))
                 .andExpect(content().string(containsString(paul.getNom())));
+    }
+
+    @Test
+    void masqueEtRefuseLeLancementDirectDUnJeuRendu() throws Exception {
+        Jeu rendu = jeux.creer(new JeuSaisie("Rendu-" + UUID.randomUUID(), null, null, false, null,
+                EntreeImage.inchangee()));
+        empruntsRecus.enregistrer(rendu.getId(), "Marie", null);
+        empruntsRecus.retourner(rendu.getId(), null);
+
+        mvc.perform(get("/parties/direct")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(rendu.getNom()))));
+        mvc.perform(lancement(rendu, marie)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("a été rendu")));
+        assertThat(enCours.active()).isEmpty();
     }
 
     @Test
