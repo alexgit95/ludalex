@@ -34,6 +34,7 @@ import com.alexgit95.ludalex.images.CopiesImages;
 import com.alexgit95.ludalex.images.CoordinationImages;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.EquipeDto;
+import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.EmpruntRecuDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.ImageDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.JeuDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.JoueurDto;
@@ -102,6 +103,10 @@ public class SauvegardeExport {
                     + "x.cooperatif, x.plusieursVariantes from Jeu x where x.id > :apres order by x.id",
                 (l, secours) -> new JeuDto((Long) l[0], (String) l[1], image(l[2], l[3], images, secours), (String) l[4],
                     texte(l[5]), texte(l[6]), (Boolean) l[7], (Boolean) l[8])));
+            compteurs.put("empruntsRecus", tableau(zip, FormatSauvegarde.EMPRUNTS_RECUS,
+                "select x.id, x.jeu.id, x.preteur, x.datePret, x.dateRetour from EmpruntRecu x "
+                    + "where x.id > :apres order by x.id",
+                (l, secours) -> new EmpruntRecuDto((Long) l[0], (Long) l[1], (String) l[2], texte(l[3]), texte(l[4]))));
         compteurs.put("parties", tableau(zip, FormatSauvegarde.PARTIES,
                 "select x.id, x.jeu.id, x.datePartie, x.lieu, x.statut, x.resultatCooperatif, "
                     + "x.joueurSuivant.id, x.termineeLe, x.variante from Partie x where x.id > :apres order by x.id",

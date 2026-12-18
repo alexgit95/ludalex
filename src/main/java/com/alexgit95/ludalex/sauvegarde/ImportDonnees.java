@@ -20,6 +20,7 @@ import com.alexgit95.ludalex.images.ImageSource;
 import com.alexgit95.ludalex.images.TypeImage;
 import com.alexgit95.ludalex.images.CopieImage;
 import com.alexgit95.ludalex.jeux.Jeu;
+import com.alexgit95.ludalex.jeux.EmpruntRecu;
 import com.alexgit95.ludalex.jeux.Pret;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.parties.Equipe;
@@ -29,6 +30,7 @@ import com.alexgit95.ludalex.parties.ResultatCooperatif;
 import com.alexgit95.ludalex.parties.StatutPartie;
 import com.alexgit95.ludalex.parties.TokenFinPartie;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.EquipeDto;
+import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.EmpruntRecuDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.ImageDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.JeuDto;
 import com.alexgit95.ludalex.sauvegarde.DonneesSauvegarde.JoueurDto;
@@ -108,6 +110,16 @@ public class ImportDonnees {
             persister(jeu, compteur);
             jeux.put(d.idSauvegarde(), jeu.getId());
         });
+        if (zip.getEntry(FormatSauvegarde.EMPRUNTS_RECUS) != null) {
+            lire(zip, FormatSauvegarde.EMPRUNTS_RECUS, EmpruntRecuDto.class, d -> {
+                EmpruntRecu emprunt = new EmpruntRecu(em.getReference(Jeu.class, trouver(jeux, d.jeuId())),
+                        d.preteur(), LocalDate.parse(d.datePret()));
+                if (d.dateRetour() != null) {
+                    emprunt.clore(LocalDate.parse(d.dateRetour()));
+                }
+                persister(emprunt, compteur);
+            });
+        }
         lire(zip, FormatSauvegarde.PARTIES, PartieDto.class, d -> {
             Partie partie = new Partie(em.getReference(Jeu.class, trouver(jeux, d.jeuId())),
                     LocalDate.parse(d.datePartie()));
@@ -173,7 +185,7 @@ public class ImportDonnees {
             }
         }
         for (Class<?> type : new Class<?>[] { CopieImage.class, TokenFinPartie.class, Participation.class, Equipe.class,
-                Partie.class, Pret.class, Jeu.class, Joueur.class, Reglage.class }) {
+            Partie.class, Pret.class, EmpruntRecu.class, Jeu.class, Joueur.class, Reglage.class }) {
             em.createQuery("delete from " + type.getSimpleName()).executeUpdate();
         }
         em.clear();

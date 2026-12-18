@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.alexgit95.ludalex.jeux.Jeu;
+import com.alexgit95.ludalex.jeux.EmpruntRecu;
 import com.alexgit95.ludalex.jeux.Pret;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.parties.Participation;
@@ -55,6 +56,7 @@ class TableauDeBordSqliteTest {
         Jeu inconnu = new Jeu("Jamais joue");
         em.persist(catan);
         em.persist(pandemic);
+        em.persist(new EmpruntRecu(pandemic, "Marie", AUJOURDHUI.minusDays(20)));
         em.persist(inconnu);
         Joueur alice = new Joueur("Alice");
         Joueur bruno = new Joueur("Bruno");
@@ -117,6 +119,10 @@ class TableauDeBordSqliteTest {
         assertThat(stats.prets().dureeMoyenne()).isEqualTo("5 jours");
         assertThat(stats.prets().enCours()).isEqualTo(1);
         assertThat(stats.ludotheque().investissement().total()).isEqualTo(40);
+        assertThat(stats.kpis().stream().filter(kpi -> kpi.etiquette().equals("Valeur")).findFirst().orElseThrow()
+            .valeur()).contains("40,00");
+        assertThat(stats.ludotheque().plusChers()).extracting(InstantaneStatistiques.Ligne::libelle)
+            .containsExactly("Catan");
         assertThat(stats.activite().calendrier().total()).isEqualTo(2);
     }
 }

@@ -22,6 +22,9 @@ class JeuRepositoryTest {
     @Autowired
     private PretRepository prets;
 
+    @Autowired
+    private EmpruntRecuRepository empruntsRecus;
+
     @Test
     void enregistreUnJeuAvecImageCouleurPrixEtDate() {
         Jeu jeu = new Jeu("Catan");
@@ -60,6 +63,46 @@ class JeuRepositoryTest {
 
         assertThat(prets.trouverEnCours(jeu.getId())).get().extracting(Pret::getEmprunteur).isEqualTo("Marie");
         assertThat(prets.historique(jeu.getId())).extracting(Pret::getEmprunteur).containsExactly("Marie", "Paul");
+    }
+
+    @Test
+    void trouveLePretRecuEnCoursEtLHistoriqueDuPlusRecentAuPlusAncien() {
+        Jeu jeu = jeux.save(new Jeu("Catan"));
+        EmpruntRecu ancien = new EmpruntRecu(jeu, "Paul", LocalDate.of(2026, 1, 1));
+        ancien.clore(LocalDate.of(2026, 1, 15));
+        empruntsRecus.save(ancien);
+        empruntsRecus.save(new EmpruntRecu(jeu, "Marie", LocalDate.of(2026, 5, 2)));
+
+        assertThat(empruntsRecus.trouverEnCours(jeu.getId())).get()
+                .extracting(EmpruntRecu::getPreteur).isEqualTo("Marie");
+        assertThat(empruntsRecus.historique(jeu.getId())).extracting(EmpruntRecu::getPreteur)
+                .containsExactly("Marie", "Paul");
+    }
+
+    @Test
+    void trouveLaDernierePeriodeDePretRecuPourUnePageDeJeux() {
+        Jeu jeu = jeux.save(new Jeu("Catan"));
+        EmpruntRecu ancien = new EmpruntRecu(jeu, "Paul", LocalDate.of(2026, 1, 1));
+        ancien.clore(LocalDate.of(2026, 1, 15));
+        empruntsRecus.save(ancien);
+        empruntsRecus.save(new EmpruntRecu(jeu, "Marie", LocalDate.of(2026, 5, 2)));
+
+        assertThat(empruntsRecus.derniersParJeu(List.of(jeu.getId())))
+                .containsExactly(new EmpruntRecuJeu(jeu.getId(), "Marie", LocalDate.of(2026, 5, 2), null));
+    }
+
+    @Test
+    void trouveLesJeuxPossedesEtLesPretsRecusEnCoursPourUnePartieDirecte() {
+        Jeu catan = jeux.save(new Jeu("Catan"));
+        Jeu libre = jeux.save(new Jeu("Azul"));
+        Jeu rendu = jeux.save(new Jeu("Pandemic"));
+        empruntsRecus.save(new EmpruntRecu(catan, "Marie", LocalDate.of(2026, 5, 2)));
+        EmpruntRecu retour = new EmpruntRecu(rendu, "Paul", LocalDate.of(2026, 1, 1));
+        retour.clore(LocalDate.of(2026, 1, 20));
+        empruntsRecus.save(retour);
+
+        assertThat(jeux.trouverPossedesOuEmpruntes()).extracting(Jeu::getId)
+                .containsExactly(libre.getId(), catan.getId());
     }
 
     @Test

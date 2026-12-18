@@ -27,6 +27,13 @@
             </p>
             <span class="pret" th:if="${vignette.emprunteur != null}"
                   th:text="'Prêté à ' + ${vignette.emprunteur}"></span>
+            <span class="pret-recu" th:if="${vignette.empruntRecu != null}"
+                th:classappend="${vignette.empruntRecu.estEnCours} ? 'en-cours' : 'rendu'">
+                <span th:if="${vignette.empruntRecu.estEnCours}"
+                    th:text="'Prêté par ' + ${vignette.empruntRecu.preteur}">Prêté par Marie</span>
+                <span th:unless="${vignette.empruntRecu.estEnCours}"
+                    th:text="'Rendu le ' + ${#temporals.format(vignette.empruntRecu.dateRetour, 'dd/MM/yyyy')}">Rendu le 01/01/2026</span>
+            </span>
         </li>
     </ul>
 

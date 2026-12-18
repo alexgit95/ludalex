@@ -163,14 +163,14 @@ public class PartieEnCoursController {
 
     private void preparerLancement(Model model, LancementForm form) {
         model.addAttribute("form", form);
-        model.addAttribute("jeux", jeux.tousParNom());
+        model.addAttribute("jeux", jeux.jeuxPourPartieDirecte());
         model.addAttribute("jeuAvecVariantes", jeuAvecVariantes(form.getJeuId()));
         model.addAttribute("joueurs", joueurs.selectionnables());
         model.addAttribute("equipesMax", PartieService.EQUIPES_MAX);
     }
 
     private boolean jeuAvecVariantes(Long jeuId) {
-        return jeuId != null && jeux.tousParNom().stream()
+        return jeuId != null && jeux.jeuxPourPartieDirecte().stream()
                 .anyMatch(jeu -> jeu.getId().equals(jeuId) && jeu.isPlusieursVariantes());
     }
 }

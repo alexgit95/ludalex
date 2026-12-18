@@ -42,6 +42,7 @@ import com.alexgit95.ludalex.images.CopieImage;
 import com.alexgit95.ludalex.images.CopieImageRepository;
 import com.alexgit95.ludalex.images.CoordinationImages;
 import com.alexgit95.ludalex.jeux.Jeu;
+import com.alexgit95.ludalex.jeux.EmpruntRecu;
 import com.alexgit95.ludalex.jeux.Pret;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.parties.Equipe;
@@ -211,6 +212,11 @@ class SauvegardeIntegrationTest {
             clos.clore(LocalDate.of(2025, 1, 15));
             em.persist(enCours);
             em.persist(clos);
+            EmpruntRecu recuEnCours = new EmpruntRecu(pandemic, "Marie", LocalDate.of(2026, 3, 4));
+            em.persist(recuEnCours);
+            EmpruntRecu recuClos = new EmpruntRecu(catan, "Paul", LocalDate.of(2024, 12, 1));
+            recuClos.clore(LocalDate.of(2024, 12, 20));
+            em.persist(recuClos);
             em.persist(new Reglage("statistiques.jeu-dormant-mois", "12"));
             em.persist(new Reglage("statistiques.pret-long-jours", "45"));
         });
@@ -231,6 +237,7 @@ class SauvegardeIntegrationTest {
             lignes(r, "participation", "select a.partie.jeu.nom, a.partie.datePartie, a.joueur.nom, a.score, "
                     + "a.gagnant, e.nom from Participation a left join a.equipe e");
             lignes(r, "pret", "select p.jeu.nom, p.emprunteur, p.datePret, p.dateRetour from Pret p");
+            lignes(r, "emprunt-recu", "select e.jeu.nom, e.preteur, e.datePret, e.dateRetour from EmpruntRecu e");
             lignes(r, "token", "select t.partie.jeu.nom from TokenFinPartie t");
             lignes(r, "reglage", "select r.cle, r.valeur from Reglage r");
             Collections.sort(r);
@@ -275,15 +282,17 @@ class SauvegardeIntegrationTest {
 
         assertThat(zip.keySet()).containsExactlyInAnyOrder("manifest.json", "donnees/joueurs.json",
                 "donnees/jeux.json", "donnees/parties.json", "donnees/equipes.json", "donnees/participations.json",
-                "donnees/prets.json", "donnees/reglages.json", "images/" + images.imageCatan().getReference(),
+                "donnees/prets.json", "donnees/emprunts_recus.json", "donnees/reglages.json",
+                "images/" + images.imageCatan().getReference(),
                 "images/" + images.avatarAlice().getReference());
         String tout = zip.entrySet().stream().filter(e -> e.getKey().endsWith(".json"))
                 .map(e -> new String(e.getValue(), StandardCharsets.UTF_8)).collect(Collectors.joining("\n"));
         assertThat(tout).doesNotContain("empreinte").doesNotContain("empreinte-secrete").contains("https://exemple.org/p.png")
                 .contains("\"anonymise\":true").contains("Joueur supprimé");
-        assertThat(new String(zip.get("manifest.json"), StandardCharsets.UTF_8)).contains("\"formatVersion\":4")
+        assertThat(new String(zip.get("manifest.json"), StandardCharsets.UTF_8)).contains("\"formatVersion\":5")
                 .contains("\"joueurs\":3").contains("\"jeux\":2").contains("\"parties\":3").contains("\"equipes\":2")
-                .contains("\"participations\":5").contains("\"prets\":2").contains("\"reglages\":2").contains("\"images\":2");
+            .contains("\"participations\":5").contains("\"prets\":2").contains("\"empruntsRecus\":2")
+            .contains("\"reglages\":2").contains("\"images\":2");
         assertThat(new String(zip.get("donnees/reglages.json"), StandardCharsets.UTF_8))
                 .contains("statistiques.jeu-dormant-mois").contains("\"valeur\":\"45\"");
         assertThat(new String(zip.get("donnees/jeux.json"), StandardCharsets.UTF_8))
@@ -336,8 +345,8 @@ class SauvegardeIntegrationTest {
     private void viderBase() {
         tx.executeWithoutResult(s -> {
                 for (String entite : List.of("EntreePlaylist", "Playlist", "Video", "JetonUploadVideo", "JournalRestauration",
-                    "CopieImage", "TokenFinPartie", "Participation", "Equipe", "Partie", "Pret", "Jeu",
-                    "Joueur", "Reglage")) {
+                    "CopieImage", "TokenFinPartie", "Participation", "Equipe", "Partie", "Pret", "EmpruntRecu",
+                    "Jeu", "Joueur", "Reglage")) {
                 em.createQuery("delete from " + entite).executeUpdate();
             }
         });

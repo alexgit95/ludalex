@@ -58,6 +58,9 @@ class JeuControllerTest {
     @Autowired
     private PretService prets;
 
+        @Autowired
+        private EmpruntRecuService empruntsRecus;
+
     private static String nomUnique() {
         return "Jeu-" + UUID.randomUUID();
     }
@@ -157,6 +160,7 @@ class JeuControllerTest {
     void refuseUneRequeteModifianteSansJetonCsrf() throws Exception {
         mvc.perform(multipart("/jeux").param("nom", nomUnique())).andExpect(status().isForbidden());
         mvc.perform(post("/jeux/1/preter").param("emprunteur", "Marie")).andExpect(status().isForbidden());
+                mvc.perform(post("/jeux/1/emprunter-recu").param("preteur", "Marie")).andExpect(status().isForbidden());
     }
 
     @Test
@@ -232,6 +236,35 @@ class JeuControllerTest {
         mvc.perform(get("/jeux/" + jeu.getId())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ce jeu est disponible")))
                 .andExpect(content().string(containsString("20/05/2026")));
+    }
+
+    @Test
+    void enregistreUnPretRecuPuisSonRetourEtGardeLHistoriqueDansLeCatalogue() throws Exception {
+        Jeu jeu = jeuExistant();
+
+        mvc.perform(get("/jeux/" + jeu.getId() + "/emprunt-recu")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Enregistrer le prêt reçu")));
+        mvc.perform(post("/jeux/" + jeu.getId() + "/emprunter-recu").param("preteur", "Marie")
+                .param("datePret", "2026-05-02").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("message", "Prêt reçu enregistré"));
+        mvc.perform(get("/jeux")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Prêté par Marie")));
+        mvc.perform(get("/jeux/" + jeu.getId())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("02/05/2026")))
+                .andExpect(content().string(containsString("Historique des prêts reçus")));
+
+        mvc.perform(get("/jeux/" + jeu.getId() + "/retour-emprunt-recu")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Enregistrer le retour")));
+        mvc.perform(post("/jeux/" + jeu.getId() + "/retourner-emprunt-recu")
+                .param("dateRetour", "2026-05-20").with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("message", "Retour du prêt reçu enregistré"));
+        mvc.perform(get("/jeux")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Rendu le 20/05/2026")));
+        mvc.perform(get("/jeux/" + jeu.getId())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("20/05/2026")));
+        assertThat(empruntsRecus.historique(jeu.getId())).hasSize(1);
     }
 
     @Test

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +27,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.alexgit95.ludalex.jeux.Jeu;
 import com.alexgit95.ludalex.jeux.JeuRepository;
+import com.alexgit95.ludalex.jeux.EmpruntRecu;
+import com.alexgit95.ludalex.jeux.EmpruntRecuRepository;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.joueurs.JoueurRepository;
 
@@ -38,6 +41,7 @@ class PartieServiceDirectTest {
     private PartieRepository parties;
     private TokenFinPartieRepository tokens;
     private JeuRepository jeux;
+    private EmpruntRecuRepository empruntsRecus;
     private JoueurRepository joueurs;
     private PartieService service;
     private Jeu catan;
@@ -49,12 +53,15 @@ class PartieServiceDirectTest {
         parties = mock(PartieRepository.class);
         tokens = mock(TokenFinPartieRepository.class);
         jeux = mock(JeuRepository.class);
+        empruntsRecus = mock(EmpruntRecuRepository.class);
         joueurs = mock(JoueurRepository.class);
         when(parties.save(any(Partie.class))).thenAnswer(appel -> appel.getArgument(0));
         catan = jeu(1, "Catan", false);
         pandemic = jeu(2, "Pandemic", true);
         when(jeux.findById(1L)).thenReturn(Optional.of(catan));
         when(jeux.findById(2L)).thenReturn(Optional.of(pandemic));
+        when(jeux.trouverPourMiseAJour(1L)).thenReturn(Optional.of(catan));
+        when(jeux.trouverPourMiseAJour(2L)).thenReturn(Optional.of(pandemic));
         for (long id = 10; id < 13; id++) {
             Joueur joueur = new Joueur("Joueur" + id);
             ReflectionTestUtils.setField(joueur, "id", id);
@@ -69,7 +76,7 @@ class PartieServiceDirectTest {
             }
             return trouves;
         });
-        service = new PartieService(parties, jeux, joueurs, tokens, HORLOGE);
+        service = new PartieService(parties, jeux, empruntsRecus, joueurs, tokens, HORLOGE);
     }
 
     private static Jeu jeu(long id, String nom, boolean cooperatif) {
@@ -132,6 +139,25 @@ class PartieServiceDirectTest {
         assertThatThrownBy(() -> service.creerEnCours(new LancementSaisie(1L, List.of(10L), Map.of(10L, 1),
                 Map.of(3, "Fantômes")))).isInstanceOf(PartieInvalideException.class);
     }
+
+        @Test
+        void refuseLeLancementDirectDUnJeuRendu() {
+        when(empruntsRecus.aUnHistorique(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.creerEnCours(new LancementSaisie(1L, List.of(10L), null, null)))
+            .isInstanceOf(PartieInvalideException.class).hasMessageContaining("rendu");
+        verify(parties, never()).save(any(Partie.class));
+        }
+
+        @Test
+        void autoriseLeLancementDirectDUnJeuPreteActuellement() {
+        when(empruntsRecus.aUnHistorique(1L)).thenReturn(true);
+        when(empruntsRecus.trouverEnCours(1L))
+            .thenReturn(Optional.of(new EmpruntRecu(catan, "Marie", LocalDate.of(2026, 5, 2))));
+
+        assertThat(service.creerEnCours(new LancementSaisie(1L, List.of(10L), null, null)).getJeu())
+            .isSameAs(catan);
+        }
 
     @Test
     void clotureUnePartieCompetitiveAvecGagnantsScoresEtHorodatage() {

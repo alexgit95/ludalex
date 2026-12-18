@@ -32,6 +32,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.alexgit95.ludalex.jeux.Jeu;
 import com.alexgit95.ludalex.jeux.JeuRepository;
+import com.alexgit95.ludalex.jeux.EmpruntRecuRepository;
 import com.alexgit95.ludalex.joueurs.Joueur;
 import com.alexgit95.ludalex.joueurs.JoueurRepository;
 
@@ -42,6 +43,7 @@ class PartieServiceTest {
 
     private PartieRepository parties;
     private JeuRepository jeux;
+    private EmpruntRecuRepository empruntsRecus;
     private JoueurRepository joueurs;
     private PartieService service;
     private Jeu catan;
@@ -52,6 +54,7 @@ class PartieServiceTest {
     void preparer() {
         parties = mock(PartieRepository.class);
         jeux = mock(JeuRepository.class);
+        empruntsRecus = mock(EmpruntRecuRepository.class);
         joueurs = mock(JoueurRepository.class);
         when(parties.save(any(Partie.class))).thenAnswer(appel -> appel.getArgument(0));
         catan = jeu(1, "Catan", false);
@@ -70,7 +73,8 @@ class PartieServiceTest {
             }
             return trouves;
         });
-        service = new PartieService(parties, jeux, joueurs, mock(TokenFinPartieRepository.class), HORLOGE);
+        service = new PartieService(parties, jeux, empruntsRecus, joueurs,
+            mock(TokenFinPartieRepository.class), HORLOGE);
     }
 
     private static Jeu jeu(long id, String nom, boolean cooperatif) {
@@ -341,6 +345,19 @@ class PartieServiceTest {
 
         assertThatThrownBy(() -> service.declarer(competitive(List.of(10L, 11L), List.of(10L))))
                 .isInstanceOf(PartieInvalideException.class);
+    }
+
+    @Test
+    void declareEtModifieUnePartieRetroactivePourUnJeuRendu() {
+        when(empruntsRecus.aUnHistorique(1L)).thenReturn(true);
+
+        Partie declaree = service.declarer(competitive(List.of(10L), List.of(10L)));
+        Partie existante = partieExistante();
+        service.modifier(5L, competitive(List.of(10L, 12L), List.of(12L)));
+
+        assertThat(declaree.getStatut()).isEqualTo(StatutPartie.TERMINEE);
+        assertThat(existante.getParticipations()).hasSize(2);
+        verify(empruntsRecus, never()).aUnHistorique(1L);
     }
 
     @Test

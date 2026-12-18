@@ -25,12 +25,15 @@ public class JeuController {
 
     private final JeuService jeux;
     private final PretService prets;
+    private final EmpruntRecuService empruntsRecus;
     private final Clock horloge;
     private final ChampionsDesJeux champions;
 
-    public JeuController(JeuService jeux, PretService prets, Clock horloge, ChampionsDesJeux champions) {
+    public JeuController(JeuService jeux, PretService prets, EmpruntRecuService empruntsRecus, Clock horloge,
+            ChampionsDesJeux champions) {
         this.jeux = jeux;
         this.prets = prets;
+        this.empruntsRecus = empruntsRecus;
         this.horloge = horloge;
         this.champions = champions;
     }
@@ -150,6 +153,46 @@ public class JeuController {
             prets.retourner(id, dateRetour);
             redirection.addFlashAttribute("message", "Retour enregistré");
         } catch (PretInvalideException e) {
+            redirection.addFlashAttribute("erreur", e.getMessage());
+        }
+        return "redirect:/jeux/" + id;
+    }
+
+    @GetMapping("/{id}/emprunt-recu")
+    public String formulaireEmpruntRecu(@PathVariable Long id, Model model) {
+        model.addAttribute("jeu", jeux.trouver(id));
+        model.addAttribute("aujourdhui", LocalDate.now(horloge));
+        return "jeux/pret :: empruntRecu";
+    }
+
+    @PostMapping("/{id}/emprunter-recu")
+    public String enregistrerEmpruntRecu(@PathVariable Long id, @RequestParam String preteur,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate datePret,
+            RedirectAttributes redirection) {
+        try {
+            empruntsRecus.enregistrer(id, preteur, datePret);
+            redirection.addFlashAttribute("message", "Prêt reçu enregistré");
+        } catch (EmpruntRecuInvalideException e) {
+            redirection.addFlashAttribute("erreur", e.getMessage());
+        }
+        return "redirect:/jeux/" + id;
+    }
+
+    @GetMapping("/{id}/retour-emprunt-recu")
+    public String formulaireRetourEmpruntRecu(@PathVariable Long id, Model model) {
+        model.addAttribute("jeu", jeux.trouver(id));
+        model.addAttribute("aujourdhui", LocalDate.now(horloge));
+        return "jeux/pret :: retourEmpruntRecu";
+    }
+
+    @PostMapping("/{id}/retourner-emprunt-recu")
+    public String retournerEmpruntRecu(@PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateRetour,
+            RedirectAttributes redirection) {
+        try {
+            empruntsRecus.retourner(id, dateRetour);
+            redirection.addFlashAttribute("message", "Retour du prêt reçu enregistré");
+        } catch (EmpruntRecuInvalideException e) {
             redirection.addFlashAttribute("erreur", e.getMessage());
         }
         return "redirect:/jeux/" + id;

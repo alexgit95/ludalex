@@ -27,14 +27,16 @@ public class JeuService {
 
     private final JeuRepository jeux;
     private final PretRepository prets;
+    private final EmpruntRecuRepository empruntsRecus;
     private final ServiceImages images;
     private final PartiesJeu parties;
     private final Clock horloge;
 
-    public JeuService(JeuRepository jeux, PretRepository prets, ServiceImages images, PartiesJeu parties,
-            Clock horloge) {
+    public JeuService(JeuRepository jeux, PretRepository prets, EmpruntRecuRepository empruntsRecus,
+            ServiceImages images, PartiesJeu parties, Clock horloge) {
         this.jeux = jeux;
         this.prets = prets;
+        this.empruntsRecus = empruntsRecus;
         this.images = images;
         this.parties = parties;
         this.horloge = horloge;
@@ -62,6 +64,7 @@ public class JeuService {
         }
         ImageSource image = jeu.getImage();
         prets.supprimerParJeu(id);
+        empruntsRecus.supprimerParJeu(id);
         jeux.delete(jeu);
         images.remplacer(image, null);
     }
@@ -77,6 +80,11 @@ public class JeuService {
     }
 
     @Transactional(readOnly = true)
+    public List<Jeu> jeuxPourPartieDirecte() {
+        return jeux.trouverPossedesOuEmpruntes();
+    }
+
+    @Transactional(readOnly = true)
     public Page<VignetteJeu> lister(int page) {
         Page<Jeu> pageJeux = jeux.findAll(PageRequest.of(Math.max(page, 0), TAILLE_PAGE,
                 Sort.by(Sort.Order.asc("nom").ignoreCase(), Sort.Order.asc("id"))));
@@ -84,13 +92,18 @@ public class JeuService {
         Map<Long, String> emprunteurs = ids.isEmpty() ? Map.of()
                 : prets.emprunteursEnCours(ids).stream()
                         .collect(Collectors.toMap(EmprunteurJeu::jeuId, EmprunteurJeu::emprunteur, (a, b) -> a));
-        return pageJeux.map(jeu -> new VignetteJeu(jeu, emprunteurs.get(jeu.getId())));
+        Map<Long, EmpruntRecuJeu> empruntsRecusParJeu = ids.isEmpty() ? Map.of()
+            : empruntsRecus.derniersParJeu(ids).stream()
+                .collect(Collectors.toMap(EmpruntRecuJeu::jeuId, emprunt -> emprunt));
+        return pageJeux.map(jeu -> new VignetteJeu(jeu, emprunteurs.get(jeu.getId()),
+            empruntsRecusParJeu.get(jeu.getId())));
     }
 
     @Transactional(readOnly = true)
     public FicheJeu fiche(Long id) {
         Jeu jeu = trouver(id);
-        return new FicheJeu(jeu, prets.trouverEnCours(id).orElse(null), prets.historique(id));
+        return new FicheJeu(jeu, prets.trouverEnCours(id).orElse(null), prets.historique(id),
+            empruntsRecus.trouverEnCours(id).orElse(null), empruntsRecus.historique(id));
     }
 
     private void renseigner(Jeu jeu, JeuSaisie saisie) {

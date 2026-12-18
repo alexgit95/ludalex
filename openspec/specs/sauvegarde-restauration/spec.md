@@ -59,7 +59,7 @@ Le système SHALL exporter en format ZIP v3 l'indicateur de variantes de chaque 
 - **THEN** les indicateurs et libellés sont conservés avec les autres données de jeu et de partie
 
 ### Requirement: Sauvegarde des réglages
-Le système SHALL exporter en format ZIP v4 l'ensemble des réglages persistés (génériquement, tout réglage présent en base, y compris ceux ajoutés ultérieurement), et la restauration SHALL les rétablir. La restauration SHALL accepter les formats v1 à v4 ; pour un ZIP v1, v2 ou v3, les réglages existants SHALL être supprimés et les valeurs par défaut s'appliquent. Une clé de réglage inconnue ou une valeur invalide dans un ZIP SHALL faire échouer la validation avant toute suppression.
+Le système SHALL exporter en format ZIP v5 l'ensemble des réglages persistés (génériquement, tout réglage présent en base, y compris ceux ajoutés ultérieurement), et la restauration SHALL les rétablir. La restauration SHALL accepter les formats v1 à v5 ; pour un ZIP v1, v2 ou v3, les réglages existants SHALL être supprimés et les valeurs par défaut s'appliquent. Une clé de réglage inconnue ou une valeur invalide dans un ZIP SHALL faire échouer la validation avant toute suppression.
 
 #### Scenario: Aller-retour d'une sauvegarde v4
 - **WHEN** l'utilisateur modifie des seuils, sauvegarde puis restaure
@@ -78,8 +78,27 @@ Le système SHALL exporter en format ZIP v4 l'ensemble des réglages persistés 
 - **THEN** il est exporté et restauré sans modification du format
 
 #### Scenario: Version antérieure
-- **WHEN** un ZIP v4 est restauré par une version de l'application antérieure à 3.0.0
+- **WHEN** un ZIP v5 est restauré par une version de l'application antérieure à 14.0.0
 - **THEN** la restauration est refusée, ce qui est documenté comme breaking change
+
+### Requirement: Sauvegarder et restaurer les prêts reçus
+Le système SHALL exporter en format ZIP v5 l'historique des prêts reçus dans un fichier JSON dédié, avec les associations au jeu, le prêteur, la date de prêt et la date de retour. Le manifeste SHALL compter ces enregistrements. La restauration SHALL accepter les formats v1 à v5; les formats v1 à v4 SHALL être restaurés sans historique de prêts reçus.
+
+#### Scenario: Aller-retour d'une sauvegarde v5
+- **WHEN** l'utilisateur sauvegarde puis restaure des jeux ayant des prêts reçus en cours ou terminés
+- **THEN** les prêteurs, les dates, les statuts et les associations aux jeux sont conservés sans modification
+
+#### Scenario: Restaurer un ancien format
+- **WHEN** l'utilisateur restaure un ZIP v1, v2, v3 ou v4
+- **THEN** les données existantes sont restaurées et aucun prêt reçu n'est créé implicitement
+
+#### Scenario: Compteur incohérent
+- **WHEN** le nombre de prêts reçus dans le fichier JSON diffère du compteur du manifeste
+- **THEN** la restauration est refusée avant toute suppression ou modification des données existantes
+
+#### Scenario: Restauration entre SQLite et PostgreSQL
+- **WHEN** une sauvegarde v5 contenant des prêts reçus est restaurée sur l'autre moteur de base pris en charge
+- **THEN** les prêts reçus et leurs associations sont conservés
 
 ### Requirement: Compteurs du manifeste pour les réglages
 Le manifeste v4 SHALL indiquer le nombre de réglages exportés et la validation SHALL contrôler ce compteur.

@@ -2,6 +2,19 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [14.0.0] - 2026-12-08
+
+### Added
+- Suivi des jeux prêtés par des tiers, avec prêteur, dates de prêt et de retour, historique sur la fiche et statut dans le catalogue. Le lancement direct est bloqué après retour, sans empêcher la déclaration rétroactive de parties.
+- Les jeux prêtés reçus sont exclus de la valeur, du prix moyen et des indicateurs d'achat et d'investissement de la ludothèque.
+- Sauvegarde ZIP v5 incluant l'historique des prêts reçus et son compteur au manifeste.
+
+### Changed
+- Le tableau de bord distingue le total de jeux catalogués des jeux possédés utilisés pour les mesures monétaires. Cache PWA `ludalex-statique-14.0.0`.
+
+### [BREAKING CHANGE]
+- Les sauvegardes produites au format v5 ne peuvent pas être restaurées par les versions antérieures à 14.0.0. **Migration** : avant la mise à jour, conserver une sauvegarde v1 à v4 si un retour arrière est envisagé. Les nouvelles versions restaurent toujours les ZIP v1 à v4, mais ceux-ci ne contiennent pas l'historique des prêts reçus.
+
 ## [13.6.0] - 2026-12-02
 
 ### Added

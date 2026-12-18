@@ -29,7 +29,8 @@ public class StatistiquesGlobalesRepository {
     public record NomDate(String nom, LocalDate date) {
     }
 
-    public record Ludotheque(long jeux, long cooperatifs, BigDecimal valeur, long avecPrix, long avecDate) {
+        public record Ludotheque(long jeux, long cooperatifs, long jeuxPossedes, BigDecimal valeur, long avecPrix,
+            long avecDate) {
     }
 
     public record TauxCooperatif(String nom, long parties, long victoires) {
@@ -116,9 +117,14 @@ public class StatistiquesGlobalesRepository {
     // ---- Jeux ----
 
     public Ludotheque ludotheque() {
-        Object[] l = requete("select count(j), sum(case when j.cooperatif = true then 1 else 0 end), sum(j.prix), "
-                + "count(j.prix), count(j.dateAchat) from Jeu j", Object[].class).getSingleResult();
-        return new Ludotheque(nombre(l[0]), nombre(l[1]), (BigDecimal) l[2], nombre(l[3]), nombre(l[4]));
+        String possede = "not exists (select e.id from EmpruntRecu e where e.jeu = j)";
+        Object[] l = requete("select count(j), sum(case when j.cooperatif = true then 1 else 0 end), "
+            + "sum(case when " + possede + " then 1 else 0 end), "
+            + "sum(case when " + possede + " then j.prix else 0 end), "
+            + "sum(case when " + possede + " and j.prix is not null then 1 else 0 end), "
+            + "sum(case when " + possede + " and j.dateAchat is not null then 1 else 0 end) from Jeu j",
+            Object[].class).getSingleResult();
+        return new Ludotheque(nombre(l[0]), nombre(l[1]), nombre(l[2]), (BigDecimal) l[3], nombre(l[4]), nombre(l[5]));
     }
 
     public long jeuxDistinctsJoues(LocalDate debut, LocalDate fin) {
@@ -249,13 +255,15 @@ public class StatistiquesGlobalesRepository {
 
     public List<AchatJour> achatsParJour(LocalDate debut, LocalDate fin) {
         return requete("select j.dateAchat, count(j), sum(j.prix) from Jeu j where j.dateAchat is not null "
+            + "and not exists (select e.id from EmpruntRecu e where e.jeu = j) "
                 + "and j.dateAchat between :debut and :fin group by j.dateAchat", Object[].class)
                 .setParameter("debut", debut(debut)).setParameter("fin", fin).getResultList().stream()
                 .map(l -> new AchatJour((LocalDate) l[0], nombre(l[1]), (BigDecimal) l[2])).toList();
     }
 
     public List<NomPrix> jeuxLesPlusChers(int limite) {
-        return requete("select j.nom, j.prix from Jeu j where j.prix is not null order by j.prix desc, j.nom",
+        return requete("select j.nom, j.prix from Jeu j where j.prix is not null "
+            + "and not exists (select e.id from EmpruntRecu e where e.jeu = j) order by j.prix desc, j.nom",
                 Object[].class).setMaxResults(limite).getResultList().stream()
                 .map(l -> new NomPrix((String) l[0], (BigDecimal) l[1])).toList();
     }
