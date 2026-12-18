@@ -84,8 +84,9 @@
         <th:block th:replace="~{statistiques/diagrammes :: lignes('Records de score par jeu', ${stats.joueurs.records}, 'Aucun score renseigné.')}"></th:block>
         <th:block th:replace="~{statistiques/diagrammes :: lignes('Duos les plus fréquents', ${stats.joueurs.duos}, 'Aucun duo.')}"></th:block>
     </div>
-    <p class="aide">Meilleur jeu : seuls les jeux auxquels chaque joueur a participé à au moins
-        <span th:text="${stats.joueurs.minimumParties}">5</span> parties terminées par joueur sur la période sélectionnée sont pris en compte.</p>
+    <p class="aide">Meilleur jeu non coopératif : seuls les jeux auxquels chaque joueur a participé à au moins
+        <span th:text="${stats.joueurs.minimumParties}">5</span> parties terminées sur la période sont pris en compte.
+        Égalité de taux départagée par le nombre de parties, puis par le nom du jeu.</p>
     <p class="aide">Classements : au moins <span th:text="${stats.joueurs.minimumParties}">5</span> parties par type de jeu.
         Les joueurs supprimés n'apparaissent pas dans les classements.</p>
 </section>

@@ -83,9 +83,22 @@ public class PartieService {
 
     @Transactional(readOnly = true)
     public Page<LignePartie> lister(Long jeuId, int page) {
+        return lister(jeuId, null, false, page);
+    }
+
+    /** Liste paginée filtrée par jeu et par lieu exact ou par absence de lieu (le lieu prime sur {@code sansLieu}). */
+    @Transactional(readOnly = true)
+    public Page<LignePartie> lister(Long jeuId, String lieu, boolean sansLieu, int page) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), TAILLE_PAGE,
                 Sort.by(Sort.Order.desc("datePartie"), Sort.Order.desc("id")));
-        Page<Partie> pageParties = jeuId == null ? parties.findAll(pageable) : parties.findByJeuId(jeuId, pageable);
+        Page<Partie> pageParties;
+        if (StringUtils.hasText(lieu)) {
+            pageParties = parties.filtrerParLieu(jeuId, lieu, pageable);
+        } else if (sansLieu) {
+            pageParties = parties.filtrerSansLieu(jeuId, pageable);
+        } else {
+            pageParties = jeuId == null ? parties.findAll(pageable) : parties.findByJeuId(jeuId, pageable);
+        }
         List<Long> ids = pageParties.getContent().stream().map(Partie::getId).toList();
         Map<Long, List<Participation>> parPartie = ids.isEmpty() ? Map.of()
                 : parties.participationsDesParties(ids).stream()

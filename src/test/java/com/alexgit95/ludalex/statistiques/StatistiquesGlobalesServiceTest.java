@@ -17,22 +17,24 @@ class StatistiquesGlobalesServiceTest {
 
     private static final LocalDate VENDREDI = LocalDate.of(2026, 11, 13);
 
-        @Test
-        void meilleursJeuxRespecteLeMinimumEtConserveLesEgalitesDeTauxExact() {
+    @Test
+    void meilleursJeuxRespecteLeMinimumEtDepartageLesEgalites() {
         List<InstantaneStatistiques.Ligne> lignes = StatistiquesGlobalesService.meilleursJeuxParJoueur(List.of(
             new JoueurJeuResultat(1L, "Alice", 1L, "Catan", 5, 4),
             new JoueurJeuResultat(1L, "Alice", 2L, "Azul", 10, 8),
             new JoueurJeuResultat(1L, "Alice", 3L, "Pandemic", 4, 4),
             new JoueurJeuResultat(2L, "Bruno", 1L, "Catan", 5, 2),
             new JoueurJeuResultat(2L, "Bruno", 2L, "Azul", 5, 1),
-            new JoueurJeuResultat(3L, "Claire", 1L, "Catan", 4, 4)), 5);
+            new JoueurJeuResultat(3L, "Claire", 4L, "Zombicide", 10, 8),
+            new JoueurJeuResultat(3L, "Claire", 5L, "Azul", 10, 8),
+            new JoueurJeuResultat(4L, "David", 1L, "Catan", 4, 4)), 5);
 
         assertThat(lignes).extracting(InstantaneStatistiques.Ligne::libelle)
-            .containsExactly("Alice · Azul", "Alice · Catan", "Bruno · Catan");
+            .containsExactly("Alice · Azul", "Bruno · Catan", "Claire · Azul");
         assertThat(lignes).extracting(InstantaneStatistiques.Ligne::valeur)
-            .containsExactly("80 %", "80 %", "40 %");
+            .containsExactly("80 %", "40 %", "80 %");
         assertThat(lignes.get(0).detail()).isEqualTo("8 victoires sur 10 parties");
-        }
+    }
 
     @Test
     void evolutionComparePeriodeCouranteEtPrecedente() {

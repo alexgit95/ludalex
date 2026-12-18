@@ -130,8 +130,9 @@ class TableauDeBordControllerTest {
                 .andExpect(content().string(containsString(nomGagnant + " · " + nomJeu)))
                 .andExpect(content().string(containsString("100 %")))
                 .andExpect(content().string(containsString("5 victoires sur 5 parties")))
-                .andExpect(content().string(containsString("au moins")))
-                .andExpect(content().string(containsString("parties terminées par joueur sur la période sélectionnée")));
+                .andExpect(content().string(containsString("Meilleur jeu non coopératif")))
+                .andExpect(content().string(containsString("Égalité de taux départagée par le nombre de parties")))
+                .andExpect(content().string(containsString("nom du jeu")));
     }
 
     @Test

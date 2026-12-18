@@ -267,8 +267,9 @@ class TableauDeBordIntegrationTest {
             .joueurs().meilleursJeux();
 
         assertThat(meilleurs).extracting(InstantaneStatistiques.Ligne::libelle)
-            .containsExactly("Bruno · Pandemic", "Claire · Pandemic");
-        assertThat(meilleurs).extracting(InstantaneStatistiques.Ligne::valeur).containsOnly("75 %");
+            .doesNotContain("Bruno · Pandemic", "Claire · Pandemic");
+        assertThat(meilleurs).extracting(InstantaneStatistiques.Ligne::libelle)
+            .allMatch(libelle -> !libelle.endsWith(" · Pandemic"));
         }
 
     @Test

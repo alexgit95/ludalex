@@ -8,10 +8,15 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface PartieRepository extends JpaRepository<Partie, Long> {
+
+    /** Lieu distinct et nombre de parties qui l'utilisent. */
+    record LieuCompte(String lieu, long parties) {
+    }
 
     @Override
     @EntityGraph(attributePaths = "jeu")
@@ -19,6 +24,30 @@ public interface PartieRepository extends JpaRepository<Partie, Long> {
 
     @EntityGraph(attributePaths = "jeu")
     Page<Partie> findByJeuId(Long jeuId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "jeu")
+    @Query("select p from Partie p where (:jeuId is null or p.jeu.id = :jeuId) and p.lieu = :lieu")
+    Page<Partie> filtrerParLieu(@Param("jeuId") Long jeuId, @Param("lieu") String lieu, Pageable pageable);
+
+    @EntityGraph(attributePaths = "jeu")
+    @Query("select p from Partie p where (:jeuId is null or p.jeu.id = :jeuId) "
+            + "and (p.lieu is null or trim(p.lieu) = '')")
+    Page<Partie> filtrerSansLieu(@Param("jeuId") Long jeuId, Pageable pageable);
+
+    @Query("select new com.alexgit95.ludalex.parties.PartieRepository$LieuCompte(p.lieu, count(p)) "
+            + "from Partie p where p.lieu is not null and trim(p.lieu) <> '' "
+            + "group by p.lieu order by lower(p.lieu), p.lieu")
+    List<LieuCompte> compterParLieu();
+
+    @Query("select count(p) from Partie p where p.lieu is null or trim(p.lieu) = ''")
+    long compterSansLieu();
+
+    @Query("select count(p) from Partie p where p.lieu in :lieux")
+    long compterDansLieux(@Param("lieux") Collection<String> lieux);
+
+    @Modifying
+    @Query("update Partie p set p.lieu = :canonique where p.lieu in :lieux")
+    int remplacerLieux(@Param("lieux") Collection<String> lieux, @Param("canonique") String canonique);
 
     @Query("select p from Partie p join fetch p.jeu where p.id = :id")
     Optional<Partie> trouverAvecJeu(@Param("id") Long id);
