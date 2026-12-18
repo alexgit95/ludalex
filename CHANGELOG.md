@@ -2,6 +2,17 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [14.1.0] - 2026-12-18
+
+### Added
+- Page Admin > Lieux (`/admin/lieux`) : liste des lieux distincts avec compteurs, fusion de plusieurs lieux vers un nom canonique avec aperçu et confirmation (CSRF), via une mise à jour groupée de `partie.lieu` (schéma inchangé) et invalidation du cache de statistiques.
+- Filtres de la liste des parties par lieu exact et par « sans lieu », combinables avec le jeu et conservés dans la pagination ; lien depuis l'administration vers les parties sans lieu. Cache PWA `ludalex-statique-14.1.0`.
+
+## [14.0.1] - 2026-12-18
+
+### Changed
+- Le classement « Meilleur jeu par joueur » ne prend plus en compte les jeux coopératifs. Le meilleur jeu est choisi par taux de victoire exact, puis nombre de parties jouées par le joueur, puis nom du jeu en ordre alphétique. Cache PWA `ludalex-statique-14.0.1`.
+
 ## [14.0.0] - 2026-12-08
 
 ### Added

@@ -225,7 +225,8 @@ public class StatistiquesGlobalesRepository {
             return sur("select j.id, j.nom, jeu.id, jeu.nom, count(pa), "
                 + "sum(case when pa.gagnant = true then 1 else 0 end) "
                 + "from Participation pa join pa.partie p join pa.joueur j join p.jeu jeu "
-                + "where p.statut = :terminee and j.anonymise = false and p.datePartie between :debut and :fin "
+                + "where p.statut = :terminee and jeu.cooperatif = false and j.anonymise = false "
+                + "and p.datePartie between :debut and :fin "
                 + "group by j.id, j.nom, jeu.id, jeu.nom", debut, fin).getResultList().stream()
                 .map(l -> new JoueurJeuResultat((Long) l[0], (String) l[1], (Long) l[2], (String) l[3],
                     nombre(l[4]), nombre(l[5])))

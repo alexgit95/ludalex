@@ -10,6 +10,8 @@
     </p>
 
     <form method="get" th:action="@{/parties}" class="filtre">
+        <input type="hidden" name="lieu" th:if="${lieuFiltre != null}" th:value="${lieuFiltre}">
+        <input type="hidden" name="sansLieu" th:if="${sansLieuFiltre}" value="true">
         <label>Jeu
             <select name="jeu" onchange="this.form.submit()">
                 <option value="">Tous les jeux</option>
@@ -19,6 +21,10 @@
         </label>
         <noscript><button type="submit">Filtrer</button></noscript>
     </form>
+    <p class="aide" th:if="${lieuFiltre != null or sansLieuFiltre}">
+        Lieu : <strong th:text="${lieuFiltre != null} ? ${lieuFiltre} : 'Sans lieu'">Lieu</strong>
+        &middot; <a th:href="@{/parties(jeu=${jeuFiltre})}">Tous les lieux</a>
+    </p>
 
     <p th:if="${page.empty}">Aucune partie.</p>
     <ul class="liste-parties">
@@ -55,9 +61,9 @@
     </ul>
 
     <nav class="pagination" th:if="${page.totalPages > 1}" aria-label="Pagination">
-        <a th:if="${page.hasPrevious()}" th:href="@{/parties(jeu=${jeuFiltre},page=${page.number - 1})}">Précédent</a>
+        <a th:if="${page.hasPrevious()}" th:href="@{/parties(jeu=${jeuFiltre},lieu=${lieuFiltre},sansLieu=${sansLieuFiltre ? true : null},page=${page.number - 1})}">Précédent</a>
         <span th:text="${page.number + 1} + ' / ' + ${page.totalPages}">1 / 1</span>
-        <a th:if="${page.hasNext()}" th:href="@{/parties(jeu=${jeuFiltre},page=${page.number + 1})}">Suivant</a>
+        <a th:if="${page.hasNext()}" th:href="@{/parties(jeu=${jeuFiltre},lieu=${lieuFiltre},sansLieu=${sansLieuFiltre ? true : null},page=${page.number + 1})}">Suivant</a>
     </nav>
 </main>
 </body>

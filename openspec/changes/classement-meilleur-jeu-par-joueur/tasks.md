@@ -1,11 +1,11 @@
 ## 1. Agrégation et sélection métier
 
-- [x] 1.1 Ajouter au dépôt une agrégation par joueur et jeu sur les parties terminées de la période, avec exclusion des joueurs anonymisés et comptage des parties et victoires.
-- [x] 1.2 Sélectionner dans le service le ou les jeux au taux exact maximal de chaque joueur parmi les couples atteignant le minimum configuré; ajouter au modèle les lignes avec taux et ratio.
-- [x] 1.3 Ajouter les tests du dépôt et du service couvrant la période, le seuil par joueur-jeu, les parties exclues, les joueurs anonymisés et les ex æquo.
+- [x] 1.1 Filtrer l'agrégation du meilleur jeu aux seuls jeux non coopératifs, sur les parties terminées de la période et pour les joueurs non anonymisés.
+- [x] 1.2 Sélectionner un seul jeu par joueur selon, dans l'ordre, le taux exact maximal, le nombre de parties maximal, puis le nom du jeu alphabétique.
+- [x] 1.3 Mettre à jour les tests du dépôt et du service pour couvrir le filtre coopératif, les égalités de taux, les égalités de parties et le départage par nom.
 
 ## 2. Présentation et livraison
 
-- [x] 2.1 Ajouter le classement au bloc « Joueurs » avec nom du jeu, taux, ratio victoires/parties et texte d’aide indiquant dynamiquement le minimum configuré.
-- [x] 2.2 Vérifier le rendu et la compatibilité des agrégations avec SQLite et PostgreSQL dans les tests existants; exécuter les tests Java concernés avec le Maven imposé par le dépôt.
-- [x] 2.3 Mettre à jour `README.md`, ajouter l’entrée correspondante au `CHANGELOG.md` et incrémenter à l’identique la version du `pom.xml` et celle du changelog.
+- [x] 2.1 Adapter le texte du bloc « Joueurs » pour annoncer explicitement le filtre des jeux non coopératifs et les trois critères de sélection.
+- [x] 2.2 Vérifier le rendu avec un seul gagnant par joueur et les compatibilités SQLite/PostgreSQL.
+- [x] 2.3 Mettre à jour `README.md` et le `CHANGELOG.md` pour décrire la révision du classement.

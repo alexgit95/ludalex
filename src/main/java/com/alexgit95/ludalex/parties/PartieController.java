@@ -40,11 +40,14 @@ public class PartieController {
     }
 
     @GetMapping
-    public String liste(@RequestParam(required = false) Long jeu, @RequestParam(defaultValue = "0") int page,
+    public String liste(@RequestParam(required = false) Long jeu, @RequestParam(required = false) String lieu,
+            @RequestParam(defaultValue = "false") boolean sansLieu, @RequestParam(defaultValue = "0") int page,
             Model model) {
-        model.addAttribute("page", parties.lister(jeu, page));
+        model.addAttribute("page", parties.lister(jeu, lieu, sansLieu, page));
         model.addAttribute("jeux", jeux.tousParNom());
         model.addAttribute("jeuFiltre", jeu);
+        model.addAttribute("lieuFiltre", lieu != null && !lieu.isBlank() ? lieu : null);
+        model.addAttribute("sansLieuFiltre", sansLieu && (lieu == null || lieu.isBlank()));
         return "parties/liste";
     }
 

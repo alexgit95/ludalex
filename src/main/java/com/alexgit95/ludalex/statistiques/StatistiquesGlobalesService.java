@@ -305,15 +305,20 @@ public class StatistiquesGlobalesService {
 
         List<Ligne> lignes = new ArrayList<>();
         for (List<JoueurJeuResultat> jeux : parJoueur.values()) {
-            JoueurJeuResultat meilleur = jeux.stream().max(StatistiquesGlobalesService::comparerTaux).orElseThrow();
-            for (JoueurJeuResultat jeu : jeux) {
-                if (comparerTaux(jeu, meilleur) == 0) {
-                    lignes.add(new Ligne(jeu.joueur() + " · " + jeu.jeu(),
-                            Math.round(jeu.victoires() * 100.0 / jeu.parties()) + " %",
-                            jeu.victoires() + " victoire" + (jeu.victoires() == 1 ? "" : "s") + " sur "
-                                    + jeu.parties() + " parties"));
+            JoueurJeuResultat meilleur = jeux.get(0);
+            for (JoueurJeuResultat candidat : jeux) {
+                int comparaisonTaux = comparerTaux(candidat, meilleur);
+                if (comparaisonTaux > 0
+                        || (comparaisonTaux == 0 && candidat.parties() > meilleur.parties())
+                        || (comparaisonTaux == 0 && candidat.parties() == meilleur.parties()
+                        && candidat.jeu().compareToIgnoreCase(meilleur.jeu()) < 0)) {
+                    meilleur = candidat;
                 }
             }
+            lignes.add(new Ligne(meilleur.joueur() + " · " + meilleur.jeu(),
+                    Math.round(meilleur.victoires() * 100.0 / meilleur.parties()) + " %",
+                    meilleur.victoires() + " victoire" + (meilleur.victoires() == 1 ? "" : "s") + " sur "
+                            + meilleur.parties() + " parties"));
         }
         return List.copyOf(lignes);
     }

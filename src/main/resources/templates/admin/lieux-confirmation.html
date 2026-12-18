@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/base :: layout('Fusionner des lieux', ~{::main})}">
+<body>
+<main class="contenu">
+    <h1>Confirmer la fusion</h1>
+    <p>
+        <span th:text="${apercu.parties}">0</span> partie(s) auront pour lieu
+        <strong th:text="${apercu.canonique}">Nom</strong>.
+    </p>
+    <p>Lieux remplacés :</p>
+    <ul>
+        <li th:each="source : ${apercu.sources}" th:text="${source}">Lieu</li>
+    </ul>
+    <form method="post" th:action="@{/admin/lieux/fusionner}" class="formulaire">
+        <input type="hidden" name="canonique" th:value="${apercu.canonique}">
+        <input type="hidden" name="sources" th:each="source : ${apercu.sources}" th:value="${source}">
+        <p>
+            <button type="submit">Confirmer la fusion</button>
+            <a th:href="@{/admin/lieux}">Annuler</a>
+        </p>
+    </form>
+</main>
+</body>
+</html>

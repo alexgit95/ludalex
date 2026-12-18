@@ -4,10 +4,11 @@ Le tableau de bord classe actuellement les joueurs sur leur taux de victoire glo
 
 ## What Changes
 
-- Ajouter au bloc « Joueurs » un classement du meilleur jeu par joueur selon son taux de victoire.
-- Calculer ce taux sur les parties terminées de la période sélectionnée, et ne retenir un jeu pour un joueur que si celui-ci y a joué au moins le minimum configuré.
-- Afficher le jeu, le taux et le ratio victoires/parties; inclure les ex æquo au meilleur taux.
-- Indiquer près du classement que seuls les jeux avec au moins le nombre minimal configuré de parties par joueur sont pris en compte.
+- Limiter au bloc « Joueurs » le classement du meilleur jeu aux jeux non coopératifs.
+- Calculer le taux de victoire sur les parties terminées de la période sélectionnée, uniquement pour les couples joueur-jeu atteignant le minimum configuré.
+- Départager les jeux candidats dans cet ordre: taux de victoire exact maximal, nombre de parties jouées maximal, nom du jeu en ordre alphétique.
+- Afficher un seul jeu gagnant par joueur, avec son taux et le ratio victoires/parties.
+- Indiquer près du classement que seuls les jeux non coopératifs avec au moins le nombre minimal configuré de parties par joueur sont pris en compte.
 - Exclure les joueurs anonymisés conformément aux autres classements nominatifs.
 
 ## Capabilities

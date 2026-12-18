@@ -115,6 +115,8 @@ class TableauDeBordSqliteTest {
                 assertThat(ligne.victoires()).isEqualTo(1);
             });
         assertThat(depot.joueursParJeu(null, AUJOURDHUI))
+            .noneMatch(ligne -> ligne.jeu().equals("Pandemic"));
+        assertThat(depot.joueursParJeu(null, AUJOURDHUI))
             .noneMatch(ligne -> ligne.joueur().equals("En cours"));
         assertThat(stats.prets().dureeMoyenne()).isEqualTo("5 jours");
         assertThat(stats.prets().enCours()).isEqualTo(1);

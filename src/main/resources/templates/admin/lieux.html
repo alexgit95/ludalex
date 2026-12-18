@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/base :: layout('Lieux', ~{::main})}">
+<body>
+<main class="contenu">
+    <h1>Lieux</h1>
+    <p class="message" th:if="${message}" th:text="${message}"></p>
+    <p class="erreur" th:if="${erreur}" th:text="${erreur}"></p>
+
+    <p class="aide">Cochez les libellés à regrouper puis indiquez le nom à conserver.
+        Seuls les libellés exacts cochés sont modifiés.</p>
+
+    <form method="post" th:action="@{/admin/lieux/apercu}" class="formulaire">
+        <p th:if="${lieux.empty}">Aucun lieu enregistré.</p>
+        <table class="tableau-stats" th:unless="${lieux.empty}">
+            <thead><tr><th>Fusionner</th><th>Lieu</th><th>Parties</th></tr></thead>
+            <tbody>
+            <tr th:each="l, etat : ${lieux}">
+                <td><input type="checkbox" name="sources" th:value="${l.lieu}" th:id="'lieu-' + ${etat.index}"
+                           th:aria-label="'Fusionner ' + ${l.lieu}"></td>
+                <td><a th:href="@{/parties(lieu=${l.lieu})}" th:text="${l.lieu}">Lieu</a></td>
+                <td th:text="${l.parties}">0</td>
+            </tr>
+            </tbody>
+        </table>
+        <label>Nom du lieu à conserver
+            <input type="text" name="canonique" maxlength="100" th:value="${canonique}" autocomplete="off">
+        </label>
+        <p><button type="submit" th:disabled="${lieux.empty}">Fusionner les lieux cochés</button>
+            <a th:href="@{/admin}">Retour</a></p>
+    </form>
+
+    <h2>Parties sans lieu</h2>
+    <p><a th:href="@{/parties(sansLieu=true)}">Sans lieu</a> :
+        <span th:text="${sansLieu}">0</span> partie(s)</p>
+</main>
+</body>
+</html>
