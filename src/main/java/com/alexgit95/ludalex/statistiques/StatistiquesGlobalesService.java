@@ -394,7 +394,7 @@ public class StatistiquesGlobalesService {
 
     // ---- Outils ----
 
-    private record Serie(List<String> libelles, List<Long> valeurs) {
+    record Serie(List<String> libelles, List<Long> valeurs) {
     }
 
     private static List<Barre> barres(List<NomCompte> valeurs) {
@@ -409,7 +409,7 @@ public class StatistiquesGlobalesService {
     }
 
     /** Début de la période, ou première date connue (ou fin) pour tout l'historique. */
-    private static LocalDate debutEffectif(Fenetre fenetre, Set<LocalDate> dates) {
+    static LocalDate debutEffectif(Fenetre fenetre, Set<LocalDate> dates) {
         if (fenetre.debut() != null) {
             return fenetre.debut();
         }
@@ -417,7 +417,7 @@ public class StatistiquesGlobalesService {
     }
 
     /** Une valeur par jour sur 30 jours, sinon une valeur par mois (36 mois au plus, les plus récents). */
-    private static Serie serie(PeriodeStatistiques periode, Map<LocalDate, Long> parJour, LocalDate debut,
+    static Serie serie(PeriodeStatistiques periode, Map<LocalDate, Long> parJour, LocalDate debut,
             LocalDate fin) {
         Map<String, Long> valeurs = new LinkedHashMap<>();
         if (periode == PeriodeStatistiques.JOURS_30) {

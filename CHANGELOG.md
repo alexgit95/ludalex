@@ -2,6 +2,13 @@
 
 Format basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version est identique dans le `pom.xml`.
 
+## [14.2.0] - 2026-12-22
+
+### Added
+- Onglet Statistiques : navigation à trois vues (Globale, Par jeu, Par joueur) ; la vue globale est inchangée.
+- Vue « Par jeu » (`/statistiques/jeux`) : recherche d'un jeu, champion(s), top 3 des joueurs, nombre de parties, score record et évolution des parties, avec les périodes de la vue globale. Requêtes agrégées dans `StatistiquesDetailRepository`, sans changement de schéma.
+- Vue « Par joueur » (`/statistiques/joueurs`) : meilleurs jeux (victoires) et jeux les moins réussis (taux, seuil de parties des réglages), jeux compétitifs et coopératifs séparés, mêmes périodes. Cache PWA `ludalex-statique-14.2.0`.
+
 ## [14.1.0] - 2026-12-18
 
 ### Added

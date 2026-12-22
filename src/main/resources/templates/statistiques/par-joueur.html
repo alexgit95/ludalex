@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/base :: layout('Statistiques par joueur', ~{::main})}">
+<body>
+<main class="contenu tableau-bord">
+    <h1>Statistiques</h1>
+
+    <nav th:replace="~{statistiques/navigation :: onglets('joueurs', ${periode})}"></nav>
+
+    <form class="recherche-stats" method="get" th:action="@{/statistiques/joueurs}">
+        <input type="hidden" name="periode" th:value="${periode.code()}">
+        <label for="joueur">Joueur</label>
+        <select id="joueur" name="joueur" onchange="this.form.submit()">
+            <option value="">Choisir un joueur</option>
+            <option th:each="j : ${joueurs}" th:value="${j.id}" th:text="${j.nom}"
+                    th:selected="${j.id == joueurChoisi}">Alex</option>
+        </select>
+        <noscript><button type="submit">Afficher</button></noscript>
+    </form>
+
+    <p class="aide" th:if="${stats == null}">Choisissez un joueur pour afficher ses statistiques.</p>
+
+    <th:block th:if="${stats != null}">
+        <nav th:replace="~{statistiques/navigation :: periodes('/statistiques/joueurs', ${periodes}, ${periode}, null, ${stats.joueurId})}"></nav>
+
+        <h2 th:text="${stats.joueur}">Alex</h2>
+        <p class="aide" th:if="${stats.vide}">Aucune partie terminée sur cette période.</p>
+
+        <th:block th:unless="${stats.vide}" th:each="type : ${ {'Jeux compétitifs', 'Jeux coopératifs'} }">
+            <section class="bloc" th:with="section=${type == 'Jeux compétitifs'} ? ${stats.competitifs} : ${stats.cooperatifs}">
+                <h3 th:text="${type}">Jeux compétitifs</h3>
+                <div class="grille-stats">
+                    <div>
+                        <h4>Meilleurs (plus de victoires)</h4>
+                        <table class="classement" th:if="${!section.meilleurs.empty}">
+                            <thead><tr><th>Jeu</th><th>Parties</th><th>Victoires</th><th>Taux</th></tr></thead>
+                            <tbody>
+                            <tr th:each="l : ${section.meilleurs}">
+                                <td th:text="${l.nom}">Catan</td>
+                                <td th:text="${l.parties}">8</td>
+                                <td th:text="${l.victoires}">5</td>
+                                <td th:text="${l.tauxPourcent} + ' %'">63 %</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <p class="aide" th:if="${section.meilleurs.empty}">Aucune victoire.</p>
+                    </div>
+                    <div>
+                        <h4>Moins réussis (taux le plus bas)</h4>
+                        <table class="classement" th:if="${!section.moinsBons.empty}">
+                            <thead><tr><th>Jeu</th><th>Parties</th><th>Victoires</th><th>Taux</th></tr></thead>
+                            <tbody>
+                            <tr th:each="l : ${section.moinsBons}">
+                                <td th:text="${l.nom}">Catan</td>
+                                <td th:text="${l.parties}">8</td>
+                                <td th:text="${l.victoires}">1</td>
+                                <td th:text="${l.tauxPourcent} + ' %'">13 %</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <p class="aide" th:if="${section.moinsBons.empty}"
+                           th:text="'Aucun jeu avec au moins ' + ${stats.seuil} + ' parties.'">Aucun jeu.</p>
+                    </div>
+                </div>
+            </section>
+        </th:block>
+    </th:block>
+</main>
+</body>
+</html>

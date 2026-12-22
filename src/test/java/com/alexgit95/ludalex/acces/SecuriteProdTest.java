@@ -75,7 +75,8 @@ class SecuriteProdTest {
 
     @Test
     void protegeLeTableauDeBordEtLesReglages() throws Exception {
-        for (String chemin : new String[] { "/statistiques", "/statistiques/bloc/kpi", "/admin/reglages" }) {
+        for (String chemin : new String[] { "/statistiques", "/statistiques/bloc/kpi", "/statistiques/jeux",
+                "/statistiques/joueurs", "/admin/reglages" }) {
             mvc.perform(get(chemin)).andExpect(status().isUnauthorized());
             mvc.perform(get(chemin).header(CloudflareAccessFilter.HEADER_JWT, EMETTEUR.jetonValide()))
                     .andExpect(status().isOk());

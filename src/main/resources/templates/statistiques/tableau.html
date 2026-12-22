@@ -4,11 +4,8 @@
 <main class="contenu tableau-bord">
     <h1>Statistiques</h1>
 
-    <nav class="periodes" aria-label="Période">
-        <a th:each="p : ${periodes}" th:href="@{/statistiques(periode=${p.code()})}" th:text="${p.libelle()}"
-           th:classappend="${p == periode} ? 'actif'"
-           th:attr="aria-current=${p == periode} ? 'page' : 'false'">12 derniers mois</a>
-    </nav>
+    <nav th:replace="~{statistiques/navigation :: onglets('globale', ${periode})}"></nav>
+    <nav th:replace="~{statistiques/navigation :: periodes('/statistiques', ${periodes}, ${periode}, null, null)}"></nav>
 
     <section th:each="bloc : ${blocs}" class="bloc bloc-chargement" th:id="'bloc-' + ${bloc}"
              th:attr="hx-get=@{/statistiques/bloc/{nom}(nom=${bloc},periode=${periode.code()})}"

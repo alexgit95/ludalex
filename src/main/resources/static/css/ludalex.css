@@ -292,6 +292,13 @@ summary { cursor: pointer; font-family: var(--police-titre); }
 }
 .periodes a.actif { background: var(--lierre); border-color: var(--lierre); color: var(--fond); }
 .periodes a:hover, .periodes a:focus { border-color: var(--or); }
+.onglets-stats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--bordure); }
+.onglets-stats a { padding: 0.4rem 0.9rem; color: var(--encre); text-decoration: none; border-bottom: 3px solid transparent; }
+.onglets-stats a.actif { border-bottom-color: var(--or); font-weight: 600; }
+.recherche-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.resultats-recherche { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.resultats-recherche a { padding: 0.3rem 0.8rem; border: 1px solid var(--bordure); border-radius: 999px; text-decoration: none; }
+.grille-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
 .bloc { margin: 0 0 1.5rem; }
 .bloc h2 { margin: 0 0 0.75rem; }
 .maj { margin: 0 0 0.5rem; }

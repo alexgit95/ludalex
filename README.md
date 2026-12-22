@@ -6,7 +6,7 @@ Les spécifications détaillées sont dans le dossier `openspec/` ; le plan des 
 
 ## État d'avancement
 
-Version courante : **14.0.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, prêts reçus, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
+Version courante : **14.2.0**. Disponible : profils, sécurité, interface de base, PWA, conteneurisation, images avec copies locales automatiques et suivi admin, joueurs, ludothèque, prêts reçus, parties, statistiques par jeu et tableau de bord global, réglages, parties en direct, écran Affichage, playlists vidéo, sauvegarde/restauration import MyLudo et charte graphique heroic fantasy. La validation de la lecture vidéo sur l'appareil Chromium cible reste à réaliser.
 
 ## Playlists vidéo
 
@@ -128,6 +128,15 @@ Vue globale en chiffres et diagrammes (barres, anneaux, calendrier de chaleur, c
 - **Hors périmètre** (données absentes) : durée des parties, heure de jeu, retards de prêt.
 
 **Cache** : un instantané par période est conservé 10 minutes en mémoire (`ludalex.statistiques.cache-ttl`) ; tous les blocs d'un affichage proviennent du même instantané et l'heure de mise à jour est indiquée. Le cache est vidé dès qu'une donnée change (parties, jeux, prêts, joueurs, réglages, restauration, import MyLudo) : il n'y a donc pas de bouton d'actualisation. Le premier accès après expiration ou modification recalcule les chiffres. Calculs par requêtes agrégées en nombre constant, compatibles SQLite et PostgreSQL.
+
+### Vues « Par jeu » et « Par joueur » (`/statistiques/jeux`, `/statistiques/joueurs`)
+
+Trois onglets en haut de l'onglet Statistiques : **Globale** (inchangée), **Par jeu** et **Par joueur**. Les deux nouvelles vues reprennent le filtre de période de la vue globale (30 jours, 12 mois par défaut, année civile, tout l'historique), ne comptent que les parties terminées et excluent les joueurs anonymisés.
+
+- **Par jeu** : recherche d'un jeu par nom (20 résultats au plus), puis champion(s) de la période (égalités incluses), top 3 des joueurs (victoires, parties, taux ; classés par victoires puis taux, sans minimum de parties), nombre de parties, score record (plus haut score saisi, avec joueur et date ; masqué si aucun score) et évolution des parties (par mois, par jour sur 30 jours). Aucune statistique de durée : la donnée n'existe pas.
+- **Par joueur** : choix d'un joueur, puis pour les jeux compétitifs et pour les jeux coopératifs, séparément : les meilleurs jeux (plus de victoires) et les jeux les moins réussis (taux de victoire le plus bas, avec le nombre minimal de parties du réglage « Classement », 5 par défaut), 5 lignes au plus par liste. La victoire d'une équipe ou d'un groupe coopératif compte pour chaque joueur.
+
+Ces vues sont calculées à la demande par requêtes agrégées (sans cache) et sans changement de schéma.
 
 ### Réglages (Admin > Réglages, `/admin/reglages`)
 

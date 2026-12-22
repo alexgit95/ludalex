@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/base :: layout('Statistiques par jeu', ~{::main})}">
+<body>
+<main class="contenu tableau-bord">
+    <h1>Statistiques</h1>
+
+    <nav th:replace="~{statistiques/navigation :: onglets('jeux', ${periode})}"></nav>
+
+    <form class="recherche-stats" method="get" th:action="@{/statistiques/jeux}" role="search">
+        <input type="hidden" name="periode" th:value="${periode.code()}">
+        <label for="q">Jeu</label>
+        <input id="q" type="search" name="q" th:value="${q}" maxlength="100" placeholder="Rechercher un jeu">
+        <button type="submit">Rechercher</button>
+    </form>
+
+    <ul class="resultats-recherche" th:if="${!resultats.empty}">
+        <li th:each="r : ${resultats}">
+            <a th:href="@{/statistiques/jeux(jeu=${r.id()},periode=${periode.code()})}" th:text="${r.nom()}">Catan</a>
+        </li>
+    </ul>
+    <p class="aide" th:if="${resultats.empty and !#strings.isEmpty(q)}">Aucun jeu trouvé.</p>
+    <p class="aide" th:if="${stats == null and resultats.empty and #strings.isEmpty(q)}">Choisissez un jeu pour afficher ses statistiques.</p>
+
+    <th:block th:if="${stats != null}">
+        <nav th:replace="~{statistiques/navigation :: periodes('/statistiques/jeux', ${periodes}, ${periode}, ${stats.jeuId}, null)}"></nav>
+
+        <h2 th:text="${stats.jeu}">Catan</h2>
+
+        <p class="aide" th:if="${stats.vide}">Aucune partie terminée sur cette période.</p>
+
+        <th:block th:unless="${stats.vide}">
+            <section class="bloc" aria-labelledby="titre-chiffres">
+                <h3 id="titre-chiffres">Chiffres clés</h3>
+                <p class="champions" th:if="${!stats.champions.empty}">
+                    <span th:text="${stats.champions.size() > 1} ? 'Champions' : 'Champion'">Champion</span> :
+                    <strong th:text="${#strings.listJoin(stats.champions, ', ')}">Alex</strong>
+                </p>
+                <p class="aide" th:if="${stats.champions.empty}">Aucun champion : aucune victoire sur la période.</p>
+                <p><strong th:text="${stats.parties}">12</strong> parties terminées</p>
+                <p th:if="${stats.record != null}">
+                    Score record : <strong th:text="${stats.record.score}">142</strong>
+                    (<span th:text="${stats.record.joueur}">Marie</span>,
+                    <span th:text="${#temporals.format(stats.record.date, 'dd/MM/yyyy')}">03/03/2026</span>)
+                </p>
+            </section>
+
+            <section class="bloc" aria-labelledby="titre-top">
+                <h3 id="titre-top">Top 3 des joueurs</h3>
+                <table class="classement" th:if="${!stats.top.empty}">
+                    <thead><tr><th>Joueur</th><th>Parties</th><th>Victoires</th><th>Taux de victoire</th></tr></thead>
+                    <tbody>
+                    <tr th:each="ligne : ${stats.top}">
+                        <td th:text="${ligne.nom}">Joueur</td>
+                        <td th:text="${ligne.parties}">8</td>
+                        <td th:text="${ligne.victoires}">5</td>
+                        <td th:text="${ligne.tauxPourcent} + ' %'">63 %</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="aide" th:if="${stats.top.empty}">Aucun joueur déclaré sur ces parties.</p>
+            </section>
+
+            <section class="bloc" aria-labelledby="titre-evolution">
+                <h3 id="titre-evolution">Évolution</h3>
+                <th:block th:replace="~{statistiques/diagrammes :: barres(${stats.titreEvolution}, ${stats.evolution})}"></th:block>
+            </section>
+        </th:block>
+    </th:block>
+</main>
+</body>
+</html>

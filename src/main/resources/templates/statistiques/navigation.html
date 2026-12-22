@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<body>
+
+<!-- Onglets des trois vues ; actif vaut globale, jeux ou joueurs -->
+<nav th:fragment="onglets(actif, periode)" class="onglets-stats" aria-label="Vue des statistiques">
+    <a th:href="@{/statistiques(periode=${periode.code()})}" th:classappend="${actif == 'globale'} ? 'actif'"
+       th:attr="aria-current=${actif == 'globale'} ? 'page' : 'false'">Globale</a>
+    <a th:href="@{/statistiques/jeux(periode=${periode.code()})}" th:classappend="${actif == 'jeux'} ? 'actif'"
+       th:attr="aria-current=${actif == 'jeux'} ? 'page' : 'false'">Par jeu</a>
+    <a th:href="@{/statistiques/joueurs(periode=${periode.code()})}" th:classappend="${actif == 'joueurs'} ? 'actif'"
+       th:attr="aria-current=${actif == 'joueurs'} ? 'page' : 'false'">Par joueur</a>
+</nav>
+
+<!-- Choix de période ; les paramètres nuls sont omis du lien -->
+<nav th:fragment="periodes(base, periodes, periode, jeu, joueur)" class="periodes" aria-label="Période">
+    <a th:each="p : ${periodes}" th:href="@{${base}(periode=${p.code()},jeu=${jeu},joueur=${joueur})}"
+       th:text="${p.libelle()}" th:classappend="${p == periode} ? 'actif'"
+       th:attr="aria-current=${p == periode} ? 'page' : 'false'">12 derniers mois</a>
+</nav>
+
+</body>
+</html>
